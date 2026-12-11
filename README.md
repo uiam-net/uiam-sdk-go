@@ -22,10 +22,17 @@ go get github.com/uiam-net/uiam-sdk-go
 | `platform/` | `/sysv1` | 平台运维 | 系统初始化与状态、租户开通编排（provision / bind-admin） |
 | `agent/` | Agent-first | AI Agent / 机器 | 统一策略决策（Envoy / MCP JSON-RPC）、Programmatic PDP、托管数字员工 broker、出站授权与 3LO、RAG 授权过滤、HITL 审批 + Mandate、Workload Identity 联邦、Ephemeral Sub-Agent 短令牌、UTIS 工具提供方 |
 
-根包 `uiam` 是组合根：`Client` 内嵌 `*rest.Client`（令牌保管与请求管线直接可用），
-五受众面客户端挂载其上；面内业务以子客户端分组（Authing 范式）——
-`client.Authentication.Login(...)`、`client.Account.Profile.ChangePassword(...)`、
-`client.Management.Users.BatchImport(...)`、`client.Agent.ToolProviders.Create(...)`。
+根包 `uiam` 提供三个构造入口，按调用者身份选择——SDK 类型即能力发现，授权由服务端执行：
+
+| 入口 | 用途 | 公开形态 |
+|---|---|---|
+| `NewUserClient` | 当前账号自助 | `Authentication` 认证门面（白名单方法，机器令牌与指定目标登出不在此入口）+ 八个自助子客户端：`user.Sessions.List(...)`、`user.Profile.ChangePassword(...)` |
+| `NewAdminClient` | 租户管理 / 平台运维 / 获授权程序 | 两个管理域调用点显式区分：`admin.Tenant.Users.BatchImport(...)`（/admv1）、`admin.Platform.Provision.CreateTenant(...)`（/sysv1）；`Authentication` 为完整认证面（含 `OIDC.ClientCredentials` 机器令牌） |
+| `New` | 完整组合根 | 五受众面全量挂载（含 `Agent` 机器面），`*rest.Client` 内嵌、原始调用兜底；Agent 运行调用沿用 `client.Agent.*` 或 `agent.NewAgentClient(rest.New(cfg))` |
+
+三个入口的请求管线与默认令牌存储**按实例隔离**（不同用户/租户/平台身份用不同实例），
+`Config.DefaultHeader` 构造时复制固定；令牌经 `Tokens()` 读写，管理员会话登录自动写入，
+机器令牌由调用方显式装入对应实例。
 
 ## 快速上手
 
@@ -63,6 +70,42 @@ keys, _ := client.Account.ApiKeys.List(ctx, account.ApiKeyListQuery{Filter: f.St
 verifier := authentication.NewJWTVerifier(authentication.JWKSURL("https://uiam.example.com", "app-1"), nil)
 claims, _ := verifier.Verify(ctx, rawAccessToken)
 tenantCode, _ := claims["tenant_code"].(string)
+```
+
+**双入口（按身份裁剪能力面）**：
+
+```go
+import (
+    uiam "github.com/uiam-net/uiam-sdk-go"
+    "github.com/uiam-net/uiam-sdk-go/authentication"
+    "github.com/uiam-net/uiam-sdk-go/management"
+    "github.com/uiam-net/uiam-sdk-go/platform"
+)
+
+// 用户自助：认证门面白名单 + 八个自助子客户端
+user, _ := uiam.NewUserClient(uiam.Config{BaseURL: "https://uiam.example.com"})
+_, _ = user.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "neo", Password: "pw"})
+sessions, _ := user.Sessions.List(ctx, 1, 20) // 自动附 Bearer
+me, _ := user.Authentication.Me(ctx)
+
+// 管理：租户域与平台域在调用点显式区分；获授权的程序同入口
+admin, _ := uiam.NewAdminClient(uiam.Config{
+    BaseURL:       "https://uiam.example.com",
+    DefaultHeader: map[string]string{"X-Tenant-Id": "t-acme"},
+})
+admin.Tokens().Set("<tenant-admin-token>", "") // 管理员会话令牌（或登录签发自动写入）
+_, _ = admin.Tenant.Users.BatchImport(ctx, &management.BatchImportUsersRequest{
+    Users: []management.BatchImportUserRequest{{Username: "erin", ExternalID: "ext-1"}},
+})
+
+// 机器令牌：OIDC 换取直返、不自动落存储，由调用方显式装入后走平台域
+machine, _ := admin.Authentication.OIDC.ClientCredentials(ctx, &authentication.ClientCredentialsRequest{
+    ClientID: "svc-app", ClientSecret: "svc-sec",
+})
+admin.Tokens().Set(machine.AccessToken, "")
+_, _ = admin.Platform.Provision.CreateTenant(ctx, &platform.TenantProvisionRequest{Code: "acme-prod", Name: "Acme"})
+_ = sessions
+_ = me
 ```
 
 令牌纪律：登录/刷新/选租户/MFA、扫码轮询、上下文切换等签发路径成功且 `access_token`
