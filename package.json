@@ -1,0 +1,19 @@
+{
+  "name": "uiam-sdk-go-tasks",
+  "private": true,
+  "type": "module",
+  "description": "uiam-sdk-go 任务入口（纯 npm scripts 注册表：零依赖、无构建、无 node_modules；实现在 scripts/*.ts，node ≥22.18 原生执行 .ts）。用法：npm run <场景> -- [参数…] 例：PROXY_TO=http://<ac23内网IP>:9060 npm run ship -- v0.4.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "gate": "node scripts/task.ts gate",
+    "tag": "node scripts/task.ts tag",
+    "deploy": "node scripts/task.ts deploy",
+    "ship": "node scripts/task.ts ship",
+    "build": "node scripts/task.ts build",
+    "verify": "node scripts/task.ts verify",
+    "probe": "node scripts/task.ts probe",
+    "task": "node scripts/task.ts help"
+  }
+}
