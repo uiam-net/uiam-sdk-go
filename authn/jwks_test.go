@@ -1,7 +1,7 @@
 package authn_test
 
 import (
-	. "code.zhenbei.tech/uiam/sdk-go/authn"
+	. "github.com/uiam-net/uiam-sdk-go/authn"
 
 	"context"
 	"crypto"

@@ -1,9 +1,9 @@
 package system_test
 
 import (
-	uiam "code.zhenbei.tech/uiam/sdk-go"
-	"code.zhenbei.tech/uiam/sdk-go/internal/wiretest"
-	. "code.zhenbei.tech/uiam/sdk-go/system"
+	uiam "github.com/uiam-net/uiam-sdk-go"
+	"github.com/uiam-net/uiam-sdk-go/internal/wiretest"
+	. "github.com/uiam-net/uiam-sdk-go/system"
 
 	"context"
 	"encoding/json"

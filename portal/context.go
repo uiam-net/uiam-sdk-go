@@ -1,8 +1,8 @@
 package portal
 
 import (
-	"code.zhenbei.tech/uiam/sdk-go/admin"
-	"code.zhenbei.tech/uiam/sdk-go/rest"
+	"github.com/uiam-net/uiam-sdk-go/admin"
+	"github.com/uiam-net/uiam-sdk-go/rest"
 
 	"context"
 	"net/http"

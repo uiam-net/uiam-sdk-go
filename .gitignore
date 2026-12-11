@@ -1,5 +1,3 @@
 .DS_Store
 node_modules/
 dist/
-# 发布令牌唯一事实源（模板见 goproxy.env.example）——绝不入库
-scripts/goproxy.env

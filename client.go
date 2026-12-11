@@ -27,12 +27,12 @@ import (
 	"fmt"
 	"strings"
 
-	"code.zhenbei.tech/uiam/sdk-go/admin"
-	"code.zhenbei.tech/uiam/sdk-go/agent"
-	"code.zhenbei.tech/uiam/sdk-go/authn"
-	"code.zhenbei.tech/uiam/sdk-go/portal"
-	"code.zhenbei.tech/uiam/sdk-go/rest"
-	"code.zhenbei.tech/uiam/sdk-go/system"
+	"github.com/uiam-net/uiam-sdk-go/admin"
+	"github.com/uiam-net/uiam-sdk-go/agent"
+	"github.com/uiam-net/uiam-sdk-go/authn"
+	"github.com/uiam-net/uiam-sdk-go/portal"
+	"github.com/uiam-net/uiam-sdk-go/rest"
+	"github.com/uiam-net/uiam-sdk-go/system"
 )
 
 // Config 是 SDK 客户端配置（rest.Config 的别名：BaseURL、HTTPClient、

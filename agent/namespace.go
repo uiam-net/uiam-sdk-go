@@ -9,7 +9,7 @@
 package agent
 
 import (
-	"code.zhenbei.tech/uiam/sdk-go/rest"
+	"github.com/uiam-net/uiam-sdk-go/rest"
 )
 
 // AgentNamespace Agent-first IAM 能力域客户端。

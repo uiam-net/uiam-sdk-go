@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"code.zhenbei.tech/uiam/sdk-go/rest"
+	"github.com/uiam-net/uiam-sdk-go/rest"
 
 	"context"
 	"net/http"

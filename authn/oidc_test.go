@@ -1,8 +1,8 @@
 package authn_test
 
 import (
-	uiam "code.zhenbei.tech/uiam/sdk-go"
-	. "code.zhenbei.tech/uiam/sdk-go/authn"
+	uiam "github.com/uiam-net/uiam-sdk-go"
+	. "github.com/uiam-net/uiam-sdk-go/authn"
 
 	"context"
 	"encoding/base64"
@@ -11,7 +11,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"code.zhenbei.tech/uiam/sdk-go/rest"
+	"github.com/uiam-net/uiam-sdk-go/rest"
 )
 
 // 行为测试：client_credentials 走 Basic 认证 + form wire（grant_type/scope），

@@ -1,3 +1,3 @@
-module code.zhenbei.tech/uiam/sdk-go
+module github.com/uiam-net/uiam-sdk-go
 
 go 1.22
