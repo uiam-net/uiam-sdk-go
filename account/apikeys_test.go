@@ -43,7 +43,7 @@ func TestFixtureApiKeyItemResp(t *testing.T) {
 	}
 }
 
-func TestApiKeysNamespaceFlow(t *testing.T) {
+func TestApiKeysClientFlow(t *testing.T) {
 	var mu sync.Mutex
 	var createBody, listQuery, bearer string
 	itemEnvelope := map[string]any{}

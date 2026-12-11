@@ -1,8 +1,6 @@
 package management
 
 import (
-	"github.com/uiam-net/uiam-sdk-go/rest"
-
 	"context"
 	"net/http"
 	"net/url"
@@ -11,7 +9,7 @@ import (
 // Legacy ERP Sidecar bridge 运行面（/v1/bridge/sources/*，sidecar M2M 凭证
 // 调用）：启动清单、增量同步批次、拉取任务创建/完结、主体反映射与回写回执。
 // 云端代理调用（proxy-invoke）的调用方是租户主体（人类 / 数字员工 JWT）而非
-// sidecar 凭证，不入本 namespace。管理面身份源操作见 IdentitySourceNamespace。
+// sidecar 凭证，不入本客户端。管理面身份源操作见 IdentitySourcesClient。
 
 // SovereigntyTransitionRequest 是 POST /admv1/identity-sources/{uuid}/sovereignty-transition
 // 的请求体（uiam_master → hybrid 紧急回退必须显式 Force=true）。
@@ -173,16 +171,6 @@ type BridgeProxyInvokeResponse struct {
 	Headers     map[string]string `json:"headers,omitempty"`
 	Data        any               `json:"data,omitempty"`
 	BodyBase64  string            `json:"body_base64,omitempty"`
-}
-
-// BridgeClient legacy ERP sidecar bridge 运行面客户端。
-type BridgeClient struct { //nolint:dupl
-	c *rest.Client
-}
-
-// NewBridgeClient 构造 BridgeClient。
-func NewBridgeClient(c *rest.Client) *BridgeClient {
-	return &BridgeClient{c: c}
 }
 
 // GetManifest GET /v1/bridge/sources/{sourceUUID}/manifest：sidecar 启动清单

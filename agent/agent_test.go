@@ -49,7 +49,7 @@ func TestAgentWireFixturesStrictDecode(t *testing.T) {
 	}
 }
 
-func TestAgentNamespaceHTTPFlows(t *testing.T) {
+func TestAgentClientHTTPFlows(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {

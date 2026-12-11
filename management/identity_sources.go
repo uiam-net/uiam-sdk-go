@@ -10,7 +10,7 @@ import (
 
 // Legacy ERP Sidecar 身份源管理面（/admv1/identity-sources）：身份源 CRUD、
 // Sidecar 密钥轮换（双密钥重叠）、三阶段主权切换、实体接管与同步任务管理。
-// sidecar 运行面（/v1/bridge/sources/*）见 BridgeNamespace。
+// sidecar 运行面（/v1/bridge/sources/*）见 BridgeClient。
 
 // IdentitySourceSpaceRef 镜像 admin/IdentitySourceResp.json 中的 space 子对象
 // （归属空间引用，缺省 = 租户级身份源）。
@@ -85,19 +85,9 @@ type IdentitySourceRotateSecretResponse struct {
 	OldSecretExpiresAt string `json:"old_secret_expires_at"`
 }
 
-// IdentitySourcesClient legacy ERP Sidecar 身份源管理面客户端。
-type IdentitySourcesClient struct {
-	c *rest.Client
-}
-
-// NewIdentitySourcesClient 构造 IdentitySourcesClient。
-func NewIdentitySourcesClient(c *rest.Client) *IdentitySourcesClient {
-	return &IdentitySourcesClient{c: c}
-}
-
-// ListIdentitySources GET /admv1/identity-sources：身份源列表（标准分页 +
+// List GET /admv1/identity-sources：身份源列表（标准分页 +
 // q 关键词 / RSQL filter）。
-func (n *IdentitySourcesClient) ListIdentitySources(ctx context.Context, pq rest.PageQuery) (*rest.PageResult[IdentitySourceResponse], error) {
+func (n *IdentitySourcesClient) List(ctx context.Context, pq rest.PageQuery) (*rest.PageResult[IdentitySourceResponse], error) {
 	var resp rest.PageResult[IdentitySourceResponse]
 	if err := n.c.Do(ctx, http.MethodGet, "/admv1/identity-sources", pq.Values(), nil, &resp, true); err != nil {
 		return nil, err
@@ -105,8 +95,8 @@ func (n *IdentitySourcesClient) ListIdentitySources(ctx context.Context, pq rest
 	return &resp, nil
 }
 
-// GetIdentitySource GET /admv1/identity-sources/{uuid}：身份源详情。
-func (n *IdentitySourcesClient) GetIdentitySource(ctx context.Context, uuid string) (*IdentitySourceResponse, error) {
+// Get GET /admv1/identity-sources/{uuid}：身份源详情。
+func (n *IdentitySourcesClient) Get(ctx context.Context, uuid string) (*IdentitySourceResponse, error) {
 	var resp IdentitySourceResponse
 	if err := n.c.Do(ctx, http.MethodGet, "/admv1/identity-sources/"+url.PathEscape(uuid), nil, nil, &resp, true); err != nil {
 		return nil, err
@@ -114,8 +104,8 @@ func (n *IdentitySourcesClient) GetIdentitySource(ctx context.Context, uuid stri
 	return &resp, nil
 }
 
-// CreateIdentitySource POST /admv1/identity-sources：创建身份源（201）。
-func (n *IdentitySourcesClient) CreateIdentitySource(ctx context.Context, req *IdentitySourceCreateRequest) (*IdentitySourceResponse, error) {
+// Create POST /admv1/identity-sources：创建身份源（201）。
+func (n *IdentitySourcesClient) Create(ctx context.Context, req *IdentitySourceCreateRequest) (*IdentitySourceResponse, error) {
 	var resp IdentitySourceResponse
 	if err := n.c.Do(ctx, http.MethodPost, "/admv1/identity-sources", nil, req, &resp, true); err != nil {
 		return nil, err

@@ -149,7 +149,7 @@ func TestFixtureTotpSetupResp(t *testing.T) {
 	}
 }
 
-func TestProfileNamespaceFlow(t *testing.T) {
+func TestProfileClientFlow(t *testing.T) {
 	_, c, spy := newProfileStub(t)
 	ctx := context.Background()
 	p := NewAccountClient(c.Client).Profile

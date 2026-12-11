@@ -9,7 +9,7 @@ import (
 )
 
 // ---- 应用与模板（uiam-authn OAuth2ManagementController / AppTemplateController）；
-// 管理面与消费端 ApplicationsNamespace（/v1/user/**）分立，与 SDK 三语族拆分一致 ----
+// 管理面与消费端 account.Applications（/v1/user/**）分立，与 SDK 三语族拆分一致 ----
 
 // ApplicationResponse 是管理端应用 Resp（fixtures admin/ApplicationResp.json；
 // 服务端逐字段显式 @JsonProperty 锁键照抄；status =

@@ -48,7 +48,7 @@ func TestFixtureApplicationLaunchResp(t *testing.T) {
 	}
 }
 
-func TestApplicationsNamespaceFlow(t *testing.T) {
+func TestApplicationsClientFlow(t *testing.T) {
 	var mu sync.Mutex
 	var listQuery, launchPath, launchMethod, launchBearer string
 	mux := http.NewServeMux()

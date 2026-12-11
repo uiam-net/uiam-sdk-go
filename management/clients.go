@@ -81,3 +81,18 @@ type WebhooksClient struct{ c *rest.Client }
 
 // NewWebhooksClient 构造 WebhooksClient。
 func NewWebhooksClient(c *rest.Client) *WebhooksClient { return &WebhooksClient{c: c} }
+
+// IdentitySourcesClient legacy ERP Sidecar 身份源管理面子客户端
+// （CRUD/Sidecar 密钥轮换/主权切换/实体接管/同步任务）。
+type IdentitySourcesClient struct{ c *rest.Client }
+
+// NewIdentitySourcesClient 构造 IdentitySourcesClient。
+func NewIdentitySourcesClient(c *rest.Client) *IdentitySourcesClient {
+	return &IdentitySourcesClient{c: c}
+}
+
+// BridgeClient legacy ERP sidecar bridge 运行面子客户端（/v1/bridge/sources/*）。
+type BridgeClient struct{ c *rest.Client }
+
+// NewBridgeClient 构造 BridgeClient。
+func NewBridgeClient(c *rest.Client) *BridgeClient { return &BridgeClient{c: c} }
