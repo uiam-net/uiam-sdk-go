@@ -100,12 +100,12 @@ _, _ = tenantAdmin.Tenant.Users.BatchImport(ctx, &management.BatchImportUsersReq
 })
 
 // 平台域独立实例：机器令牌（OIDC 换取直返、不自动落存储，调用方显式装入）
-platform, _ := uiam.NewAdminClient(uiam.Config{BaseURL: "https://uiam.example.com"})
-machine, _ := platform.Authentication.OIDC.ClientCredentials(ctx, &authentication.ClientCredentialsRequest{
+platformAdmin, _ := uiam.NewAdminClient(uiam.Config{BaseURL: "https://uiam.example.com"})
+machine, _ := platformAdmin.Authentication.OIDC.ClientCredentials(ctx, &authentication.ClientCredentialsRequest{
     ClientID: "svc-app", ClientSecret: "svc-sec",
 })
-platform.Tokens().Set(machine.AccessToken, "")
-_, _ = platform.Platform.Provision.CreateTenant(ctx, &platform.TenantProvisionRequest{Code: "acme-prod", Name: "Acme"})
+platformAdmin.Tokens().Set(machine.AccessToken, "")
+_, _ = platformAdmin.Platform.Provision.CreateTenant(ctx, &platform.TenantProvisionRequest{Code: "acme-prod", Name: "Acme"})
 _ = sessions
 _ = me
 ```
