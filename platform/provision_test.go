@@ -106,7 +106,7 @@ func TestProvisionTenantFlow(t *testing.T) {
 
 	quotaUsers, quotaSpaces := -1, -1
 	enabled := true
-	resp, err := provision.ProvisionTenant(ctx, &TenantProvisionRequest{
+	resp, err := provision.CreateTenant(ctx, &TenantProvisionRequest{
 		Code: "acme", Name: "Acme Inc",
 		QuotaUsers: &quotaUsers, QuotaSpaces: &quotaSpaces,
 		Spaces: []*TenantProvisionSpaceSpec{

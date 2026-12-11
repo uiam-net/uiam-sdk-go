@@ -31,7 +31,7 @@ func TestFixtureDiscoveryResponse(t *testing.T) {
 	}
 }
 
-func TestDiscoveryNamespaceFlow(t *testing.T) {
+func TestDiscoveryClientFlow(t *testing.T) {
 	var mu sync.Mutex
 	var method, bearer, body string
 	mux := http.NewServeMux()

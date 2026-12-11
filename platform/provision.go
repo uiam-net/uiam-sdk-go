@@ -169,9 +169,9 @@ type ProvisionClient struct {
 // NewProvisionClient 构造 ProvisionClient（由集成员挂到 Client）。
 func NewProvisionClient(c *rest.Client) *ProvisionClient { return &ProvisionClient{c: c} }
 
-// ProvisionTenant POST /sysv1/tenants/provision（企业开通编排；幂等键 = 请求
+// CreateTenant POST /sysv1/tenants/provision（企业开通编排；幂等键 = 请求
 // code，同 code 重调逐节返回 EXISTED）。
-func (n *ProvisionClient) ProvisionTenant(ctx context.Context, req *TenantProvisionRequest) (*TenantProvisionResponse, error) {
+func (n *ProvisionClient) CreateTenant(ctx context.Context, req *TenantProvisionRequest) (*TenantProvisionResponse, error) {
 	var resp TenantProvisionResponse
 	if err := n.c.Do(ctx, http.MethodPost, "/sysv1/tenants/provision", nil, req, &resp, true); err != nil {
 		return nil, err
@@ -212,7 +212,7 @@ type AuthorizationProbeResult struct {
 //	2xx     = 已授权（不应出现——空体必缺 code；出现即契约漂移，仍判已授权
 //	          并以状态码暴露给调用方复核）
 //
-// bearerToken 显式传入：机器令牌不落 TokenStorage（与 OIDCNamespace 同纪律）。
+// bearerToken 显式传入：机器令牌不落 TokenStorage（与 authentication.OIDC 同纪律）。
 // 其余非预期状态（5xx 等）返回原始错误——探针不吞故障。
 func (n *ProvisionClient) ProbeAuthorization(ctx context.Context, bearerToken string) (*AuthorizationProbeResult, error) {
 	err := n.c.DoWithHeaders(ctx, http.MethodPost, "/sysv1/tenants/provision", nil,

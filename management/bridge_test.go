@@ -44,9 +44,9 @@ func TestBridgeWireFixturesStrictDecode(t *testing.T) {
 	}
 }
 
-// BridgeNamespace HTTP 流：六方法 method/path/鉴权逐项钉死；sync-batches
+// BridgeClient HTTP 流：六方法 method/path/鉴权逐项钉死；sync-batches
 // 额外断言 path-escaped uuid（RequestURI 保留线上原样转义）与 bearer 头。
-func TestBridgeNamespaceHTTPFlows(t *testing.T) {
+func TestBridgeClientHTTPFlows(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer bearer-tok" {
 			t.Errorf("missing bearer header: %q", r.Header.Get("Authorization"))

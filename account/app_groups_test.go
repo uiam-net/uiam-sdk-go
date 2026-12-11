@@ -27,7 +27,7 @@ func TestFixtureUserAppGroupResp(t *testing.T) {
 	}
 }
 
-func TestAppGroupsNamespaceFlow(t *testing.T) {
+func TestAppGroupsClientFlow(t *testing.T) {
 	var mu sync.Mutex
 	var method, bearer string
 	var rawPath string

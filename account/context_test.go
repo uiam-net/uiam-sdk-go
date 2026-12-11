@@ -65,7 +65,7 @@ func TestFixtureUserSpaceResp(t *testing.T) {
 	}
 }
 
-func TestContextNamespaceFlow(t *testing.T) {
+func TestContextClientFlow(t *testing.T) {
 	var mu sync.Mutex
 	var switchBody, bearer string
 	var switchCount int

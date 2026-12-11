@@ -25,7 +25,7 @@ func TestFixtureUserLoginHistoryResp(t *testing.T) {
 	}
 }
 
-func TestSecurityNamespaceFlow(t *testing.T) {
+func TestSecurityClientFlow(t *testing.T) {
 	var mu sync.Mutex
 	queries := map[string][]string{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
