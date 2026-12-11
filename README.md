@@ -30,9 +30,10 @@ go get github.com/uiam-net/uiam-sdk-go
 | `NewAdminClient` | 租户管理 / 平台运维 / 获授权程序 | 两个管理域调用点显式区分：`admin.Tenant.Users.BatchImport(...)`（/admv1）、`admin.Platform.Provision.CreateTenant(...)`（/sysv1）；`Authentication` 为完整认证面（含 `OIDC.ClientCredentials` 机器令牌） |
 | `New` | 完整组合根 | 五受众面全量挂载（含 `Agent` 机器面），`*rest.Client` 内嵌、原始调用兜底；Agent 运行调用沿用 `client.Agent.*` 或 `agent.NewAgentClient(rest.New(cfg))` |
 
-三个入口的请求管线与默认令牌存储**按实例隔离**（不同用户/租户/平台身份用不同实例），
-`Config.DefaultHeader` 构造时复制固定；令牌经 `Tokens()` 读写，管理员会话登录自动写入，
-机器令牌由调用方显式装入对应实例。
+三个入口的请求管线与默认令牌存储**按实例隔离**（不同用户/租户/平台身份用不同实例）；
+`Config.DefaultHeader` 在 `NewUserClient` / `NewAdminClient` 构造时**复制固定**（构造后
+修改原 map 不影响实例），原组合根 `New` 沿用调用方传入的 map（既有共享语义不变）。
+令牌经 `Tokens()` 读写，管理员会话登录自动写入，机器令牌由调用方显式装入对应实例。
 
 ## 快速上手
 
@@ -88,22 +89,23 @@ _, _ = user.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "
 sessions, _ := user.Sessions.List(ctx, 1, 20) // 自动附 Bearer
 me, _ := user.Authentication.Me(ctx)
 
-// 管理：租户域与平台域在调用点显式区分；获授权的程序同入口
-admin, _ := uiam.NewAdminClient(uiam.Config{
+// 管理：租户域与平台域用**各自实例**——不同身份不同实例，租户头/令牌互不串用
+tenantAdmin, _ := uiam.NewAdminClient(uiam.Config{
     BaseURL:       "https://uiam.example.com",
     DefaultHeader: map[string]string{"X-Tenant-Id": "t-acme"},
 })
-admin.Tokens().Set("<tenant-admin-token>", "") // 管理员会话令牌（或登录签发自动写入）
-_, _ = admin.Tenant.Users.BatchImport(ctx, &management.BatchImportUsersRequest{
+tenantAdmin.Tokens().Set("<tenant-admin-token>", "") // 管理员会话令牌（或登录签发自动写入）
+_, _ = tenantAdmin.Tenant.Users.BatchImport(ctx, &management.BatchImportUsersRequest{
     Users: []management.BatchImportUserRequest{{Username: "erin", ExternalID: "ext-1"}},
 })
 
-// 机器令牌：OIDC 换取直返、不自动落存储，由调用方显式装入后走平台域
-machine, _ := admin.Authentication.OIDC.ClientCredentials(ctx, &authentication.ClientCredentialsRequest{
+// 平台域独立实例：机器令牌（OIDC 换取直返、不自动落存储，调用方显式装入）
+platform, _ := uiam.NewAdminClient(uiam.Config{BaseURL: "https://uiam.example.com"})
+machine, _ := platform.Authentication.OIDC.ClientCredentials(ctx, &authentication.ClientCredentialsRequest{
     ClientID: "svc-app", ClientSecret: "svc-sec",
 })
-admin.Tokens().Set(machine.AccessToken, "")
-_, _ = admin.Platform.Provision.CreateTenant(ctx, &platform.TenantProvisionRequest{Code: "acme-prod", Name: "Acme"})
+platform.Tokens().Set(machine.AccessToken, "")
+_, _ = platform.Platform.Provision.CreateTenant(ctx, &platform.TenantProvisionRequest{Code: "acme-prod", Name: "Acme"})
 _ = sessions
 _ = me
 ```
