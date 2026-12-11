@@ -6,7 +6,7 @@ import (
 
 // Client 平台面客户端（/sysv1/**）：System = 系统初始化与状态；
 // Provision = 租户开通编排。用法形如 client.Platform.System.Init()、
-// client.Platform.Provision.Tenant()。
+// client.Platform.Provision.CreateTenant()。
 type PlatformClient struct {
 	System    *SystemClient
 	Provision *ProvisionClient
