@@ -130,7 +130,7 @@ type OutboundAuthorizeResponse struct {
 }
 
 // AuthorizeOutbound POST /v1/agents/outbound/authorize：2B 运行期出站决策与 Token Vault 取票。
-func (n *AgentNamespace) AuthorizeOutbound(ctx context.Context, req *OutboundAuthorizeRequest) (*OutboundAuthorizeResponse, error) {
+func (n *OutboundClient) Authorize(ctx context.Context, req *OutboundAuthorizeRequest) (*OutboundAuthorizeResponse, error) {
 	var resp OutboundAuthorizeResponse
 	if err := n.c.Do(ctx, http.MethodPost, "/v1/agents/outbound/authorize", nil, req, &resp, true); err != nil {
 		return nil, err
@@ -139,7 +139,7 @@ func (n *AgentNamespace) AuthorizeOutbound(ctx context.Context, req *OutboundAut
 }
 
 // ListConnectableProviders GET /v1/user/outbound-providers：查询用户可连接的第三方出站应用。
-func (n *AgentNamespace) ListConnectableProviders(ctx context.Context) ([]OutboundProviderResponse, error) {
+func (n *OutboundClient) ListProviders(ctx context.Context) ([]OutboundProviderResponse, error) {
 	var resp []OutboundProviderResponse
 	if err := n.c.Do(ctx, http.MethodGet, "/v1/user/outbound-providers", nil, nil, &resp, true); err != nil {
 		return nil, err
@@ -148,7 +148,7 @@ func (n *AgentNamespace) ListConnectableProviders(ctx context.Context) ([]Outbou
 }
 
 // StartOutboundOAuth POST /v1/user/outbound-grants/{providerCode}/authorize：发起 3LO 授权连接。
-func (n *AgentNamespace) StartOutboundOAuth(ctx context.Context, providerCode string, req *OutboundOAuthStartRequest) (*OutboundOAuthStartResponse, error) {
+func (n *OutboundClient) StartOAuth(ctx context.Context, providerCode string, req *OutboundOAuthStartRequest) (*OutboundOAuthStartResponse, error) {
 	var resp OutboundOAuthStartResponse
 	path := "/v1/user/outbound-grants/" + url.PathEscape(providerCode) + "/authorize"
 	if err := n.c.Do(ctx, http.MethodPost, path, nil, req, &resp, true); err != nil {
@@ -158,7 +158,7 @@ func (n *AgentNamespace) StartOutboundOAuth(ctx context.Context, providerCode st
 }
 
 // CompleteOutboundOAuth POST /v1/user/outbound-grants/callback：完成 3LO 回调换票。
-func (n *AgentNamespace) CompleteOutboundOAuth(ctx context.Context, req *OutboundOAuthCallbackRequest) (*OutboundGrantResponse, error) {
+func (n *OutboundClient) CompleteOAuth(ctx context.Context, req *OutboundOAuthCallbackRequest) (*OutboundGrantResponse, error) {
 	var resp OutboundGrantResponse
 	if err := n.c.Do(ctx, http.MethodPost, "/v1/user/outbound-grants/callback", nil, req, &resp, true); err != nil {
 		return nil, err
@@ -167,7 +167,7 @@ func (n *AgentNamespace) CompleteOutboundOAuth(ctx context.Context, req *Outboun
 }
 
 // ListMyGrants GET /v1/user/outbound-grants：查询当前用户已授权第三方连接。
-func (n *AgentNamespace) ListMyGrants(ctx context.Context) ([]OutboundGrantResponse, error) {
+func (n *OutboundClient) MyGrants(ctx context.Context) ([]OutboundGrantResponse, error) {
 	var resp []OutboundGrantResponse
 	if err := n.c.Do(ctx, http.MethodGet, "/v1/user/outbound-grants", nil, nil, &resp, true); err != nil {
 		return nil, err
@@ -176,6 +176,6 @@ func (n *AgentNamespace) ListMyGrants(ctx context.Context) ([]OutboundGrantRespo
 }
 
 // RevokeMyGrant DELETE /v1/user/outbound-grants/{grantUUID}：撤销当前用户某条出站授权。
-func (n *AgentNamespace) RevokeMyGrant(ctx context.Context, grantUUID string) error {
+func (n *OutboundClient) RevokeGrant(ctx context.Context, grantUUID string) error {
 	return n.c.Do(ctx, http.MethodDelete, "/v1/user/outbound-grants/"+url.PathEscape(grantUUID), nil, nil, nil, true)
 }

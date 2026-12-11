@@ -12,7 +12,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/uiam-net/uiam-sdk-go/authn"
+	"github.com/uiam-net/uiam-sdk-go/authentication"
 	"github.com/uiam-net/uiam-sdk-go/rest"
 )
 
@@ -47,7 +47,7 @@ func newFake(t *testing.T) (*fakeUIAM, *httptest.Server, *Client) {
 
 	mux.HandleFunc("/v1/login", func(w http.ResponseWriter, r *http.Request) {
 		f.hit("login", r)
-		var req authn.LoginRequest
+		var req authentication.LoginRequest
 		_ = json.NewDecoder(r.Body).Decode(&req)
 		switch req.Identifier {
 		case "pending-mfa":
@@ -60,7 +60,7 @@ func newFake(t *testing.T) (*fakeUIAM, *httptest.Server, *Client) {
 	})
 	mux.HandleFunc("/v1/auth/mfa/verify", func(w http.ResponseWriter, r *http.Request) {
 		f.hit("mfa-verify", r)
-		var req authn.MfaVerifyRequest
+		var req authentication.MfaVerifyRequest
 		_ = json.NewDecoder(r.Body).Decode(&req)
 		if req.MfaToken != "m1" || req.Code != "123456" {
 			writeJSON(w, 401, map[string]any{"type": "/errors/mfa_code_mismatch", "title": "mfa_code_mismatch", "status": 401, "detail": "mfa code mismatch", "instance": "/v1/auth/mfa/verify", "code": "mfa_code_mismatch", "timestamp": "2026-10-31T00:00:00Z", "trace_id": "tr-1", "debug": ""})
@@ -159,7 +159,7 @@ func TestLoginFlowStoresTokensAndSendsBearer(t *testing.T) {
 	f, _, c := newFake(t)
 	ctx := context.Background()
 
-	resp, err := c.Auth.Login(ctx, &authn.LoginRequest{Identifier: "neo", Password: "pw"})
+	resp, err := c.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "neo", Password: "pw"})
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
@@ -170,7 +170,7 @@ func TestLoginFlowStoresTokensAndSendsBearer(t *testing.T) {
 		t.Fatalf("tokens not stored: %q", access)
 	}
 
-	me, err := c.Auth.Me(ctx)
+	me, err := c.Authentication.Me(ctx)
 	if err != nil {
 		t.Fatalf("me: %v", err)
 	}
@@ -186,17 +186,17 @@ func TestPendingMfaFlow(t *testing.T) {
 	_, _, c := newFake(t)
 	ctx := context.Background()
 
-	resp, err := c.Auth.Login(ctx, &authn.LoginRequest{Identifier: "pending-mfa", Password: "pw"})
+	resp, err := c.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "pending-mfa", Password: "pw"})
 	if err != nil || !resp.RequiresMfa || resp.MfaToken != "m1" {
 		t.Fatalf("pending mfa login: %+v err=%v", resp, err)
 	}
 	if access, _ := c.Tokens().Get(); access != "" {
 		t.Fatalf("pending response must not store tokens, got %q", access)
 	}
-	if _, err := c.Auth.VerifyMFA(ctx, &authn.MfaVerifyRequest{MfaToken: "m1", Code: "000000"}); err == nil {
+	if _, err := c.Authentication.VerifyMFA(ctx, &authentication.MfaVerifyRequest{MfaToken: "m1", Code: "000000"}); err == nil {
 		t.Fatal("wrong mfa code should fail")
 	}
-	ok, err := c.Auth.VerifyMFA(ctx, &authn.MfaVerifyRequest{MfaToken: "m1", Code: "123456"})
+	ok, err := c.Authentication.VerifyMFA(ctx, &authentication.MfaVerifyRequest{MfaToken: "m1", Code: "123456"})
 	if err != nil || ok.AccessToken != "accessToken" {
 		t.Fatalf("mfa verify: %+v err=%v", ok, err)
 	}
@@ -209,11 +209,11 @@ func TestPendingTenantSelectionFlow(t *testing.T) {
 	_, _, c := newFake(t)
 	ctx := context.Background()
 
-	resp, err := c.Auth.Login(ctx, &authn.LoginRequest{Identifier: "pending-tenant", Password: "pw"})
+	resp, err := c.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "pending-tenant", Password: "pw"})
 	if err != nil || !resp.RequiresTenantSelection || len(resp.AvailableTenants) != 1 {
 		t.Fatalf("pending tenant login: %+v err=%v", resp, err)
 	}
-	done, err := c.Auth.SelectTenant(ctx, &authn.SelectTenantRequest{TenantCode: "acme", SelectionToken: "s1"})
+	done, err := c.Authentication.SelectTenant(ctx, &authentication.SelectTenantRequest{TenantCode: "acme", SelectionToken: "s1"})
 	if err != nil || done.AccessToken != "accessToken" {
 		t.Fatalf("select tenant: %+v err=%v", done, err)
 	}
@@ -222,13 +222,13 @@ func TestPendingTenantSelectionFlow(t *testing.T) {
 func TestRefreshUsesStoredToken(t *testing.T) {
 	_, _, c := newFake(t)
 	ctx := context.Background()
-	if _, err := c.Auth.Refresh(ctx, ""); err == nil {
+	if _, err := c.Authentication.Refresh(ctx, ""); err == nil {
 		t.Fatal("refresh without any token should error")
 	}
-	if _, err := c.Auth.Login(ctx, &authn.LoginRequest{Identifier: "neo", Password: "pw"}); err != nil {
+	if _, err := c.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "neo", Password: "pw"}); err != nil {
 		t.Fatalf("login: %v", err)
 	}
-	resp, err := c.Auth.Refresh(ctx, "")
+	resp, err := c.Authentication.Refresh(ctx, "")
 	if err != nil || resp.AccessToken != "accessToken" {
 		t.Fatalf("refresh: %+v err=%v", resp, err)
 	}
@@ -237,10 +237,10 @@ func TestRefreshUsesStoredToken(t *testing.T) {
 func TestLogoutClearsTokens(t *testing.T) {
 	f, _, c := newFake(t)
 	ctx := context.Background()
-	if _, err := c.Auth.Login(ctx, &authn.LoginRequest{Identifier: "neo", Password: "pw"}); err != nil {
+	if _, err := c.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "neo", Password: "pw"}); err != nil {
 		t.Fatalf("login: %v", err)
 	}
-	if err := c.Auth.Logout(ctx); err != nil {
+	if err := c.Authentication.Logout(ctx); err != nil {
 		t.Fatalf("logout: %v", err)
 	}
 	if access, _ := c.Tokens().Get(); access != "" {
@@ -254,7 +254,7 @@ func TestLogoutClearsTokens(t *testing.T) {
 func TestPermissionsPageEnvelope(t *testing.T) {
 	_, _, c := newFake(t)
 	ctx := context.Background()
-	perms, err := c.Overview.Permissions(ctx)
+	perms, err := c.Account.Overview.Permissions(ctx)
 	if err != nil {
 		t.Fatalf("permissions: %v", err)
 	}
@@ -266,7 +266,7 @@ func TestPermissionsPageEnvelope(t *testing.T) {
 func TestSessionsPageEnvelope(t *testing.T) {
 	_, _, c := newFake(t)
 	ctx := context.Background()
-	page, err := c.Sessions.List(ctx, 1, 20)
+	page, err := c.Account.Sessions.List(ctx, 1, 20)
 	if err != nil {
 		t.Fatalf("sessions: %v", err)
 	}
@@ -279,7 +279,7 @@ func TestSessionsRevokeSingle(t *testing.T) {
 	f, _, c := newFake(t)
 	c.Tokens().Set("acc-1", "ref-1")
 	ctx := context.Background()
-	if err := c.Sessions.Revoke(ctx, "s-1"); err != nil {
+	if err := c.Account.Sessions.Revoke(ctx, "s-1"); err != nil {
 		t.Fatalf("revoke: %v", err)
 	}
 	if f.bearers["session-revoke"] != "Bearer acc-1" {
@@ -290,11 +290,11 @@ func TestSessionsRevokeSingle(t *testing.T) {
 func TestRegisterAndPasswordReset(t *testing.T) {
 	_, _, c := newFake(t)
 	ctx := context.Background()
-	reg, err := c.Register.Register(ctx, &authn.RegisterRequest{Username: "neo", Password: "pw123", ConfirmPassword: "pw123"})
+	reg, err := c.Authentication.Register.Submit(ctx, &authentication.RegisterRequest{Username: "neo", Password: "pw123", ConfirmPassword: "pw123"})
 	if err != nil || reg.UserID != "u1" {
 		t.Fatalf("register: %+v err=%v", reg, err)
 	}
-	pr, err := c.PasswordReset.Request(ctx, &authn.PasswordResetRequest{Account: "neo@acme.dev"})
+	pr, err := c.Authentication.PasswordReset.Request(ctx, &authentication.PasswordResetRequest{Account: "neo@acme.dev"})
 	if err != nil || !pr.Success {
 		t.Fatalf("password reset: %+v err=%v", pr, err)
 	}
@@ -307,7 +307,7 @@ func TestAPIErrorShapes(t *testing.T) {
 
 	// problem+json 形状：code 为 snake_case 字符串，Msg 取 detail
 	var apiErr *rest.APIError
-	_, err := c.Auth.VerifyMFA(ctx, &authn.MfaVerifyRequest{MfaToken: "m1", Code: "000000"})
+	_, err := c.Authentication.VerifyMFA(ctx, &authentication.MfaVerifyRequest{MfaToken: "m1", Code: "000000"})
 	if !errors.As(err, &apiErr) || apiErr.HTTPStatus != 401 || apiErr.Code != "mfa_code_mismatch" || apiErr.TraceID != "tr-1" || apiErr.Msg != "mfa code mismatch" {
 		t.Fatalf("problem error shape: %+v", err)
 	}

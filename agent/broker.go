@@ -158,7 +158,7 @@ type BrokerMandateExchangeResponse struct {
 }
 
 // Decide POST /v1/decisions：统一策略决策（Envoy ext_authz / MCP JSON-RPC 模式）。
-func (n *AgentNamespace) Decide(ctx context.Context, req *UnifiedDecisionRequest) (*UnifiedDecisionResponse, error) {
+func (n *DecisionsClient) Decide(ctx context.Context, req *UnifiedDecisionRequest) (*UnifiedDecisionResponse, error) {
 	headers := map[string]string{}
 	if req.OriginalPath != "" {
 		headers["x-envoy-original-path"] = req.OriginalPath
@@ -206,7 +206,7 @@ func (n *AgentNamespace) Decide(ctx context.Context, req *UnifiedDecisionRequest
 }
 
 // DecideProgrammatic POST /v1/authz/decisions：Programmatic PDP 分层策略裁决。
-func (n *AgentNamespace) DecideProgrammatic(ctx context.Context, req *ProgrammaticDecisionRequest) (*ProgrammaticDecisionResponse, error) {
+func (n *DecisionsClient) Programmatic(ctx context.Context, req *ProgrammaticDecisionRequest) (*ProgrammaticDecisionResponse, error) {
 	var resp ProgrammaticDecisionResponse
 	if err := n.c.Do(ctx, http.MethodPost, "/v1/authz/decisions", nil, req, &resp, true); err != nil {
 		return nil, err
@@ -215,7 +215,7 @@ func (n *AgentNamespace) DecideProgrammatic(ctx context.Context, req *Programmat
 }
 
 // UpsertHostedAgent PUT /v1/broker/agents/{externalAgentId}：幂等登记/更新托管型数字员工。
-func (n *AgentNamespace) UpsertHostedAgent(ctx context.Context, externalAgentID string, req *BrokerAgentUpsertRequest) (*BrokerAgentResponse, error) {
+func (n *BrokerClient) Upsert(ctx context.Context, externalAgentID string, req *BrokerAgentUpsertRequest) (*BrokerAgentResponse, error) {
 	var resp BrokerAgentResponse
 	path := "/v1/broker/agents/" + url.PathEscape(externalAgentID)
 	if err := n.c.Do(ctx, http.MethodPut, path, nil, req, &resp, true); err != nil {
@@ -225,7 +225,7 @@ func (n *AgentNamespace) UpsertHostedAgent(ctx context.Context, externalAgentID 
 }
 
 // GetHostedAgent GET /v1/broker/agents/{externalAgentId}：按外部 ID 查询托管型数字员工。
-func (n *AgentNamespace) GetHostedAgent(ctx context.Context, externalAgentID string) (*BrokerAgentResponse, error) {
+func (n *BrokerClient) Get(ctx context.Context, externalAgentID string) (*BrokerAgentResponse, error) {
 	var resp BrokerAgentResponse
 	path := "/v1/broker/agents/" + url.PathEscape(externalAgentID)
 	if err := n.c.Do(ctx, http.MethodGet, path, nil, nil, &resp, true); err != nil {
@@ -235,7 +235,7 @@ func (n *AgentNamespace) GetHostedAgent(ctx context.Context, externalAgentID str
 }
 
 // RetireHostedAgent POST /v1/broker/agents/{externalAgentId}/retire：退役归档托管型数字员工。
-func (n *AgentNamespace) RetireHostedAgent(ctx context.Context, externalAgentID string) (*BrokerAgentRetireResponse, error) {
+func (n *BrokerClient) Retire(ctx context.Context, externalAgentID string) (*BrokerAgentRetireResponse, error) {
 	var resp BrokerAgentRetireResponse
 	path := "/v1/broker/agents/" + url.PathEscape(externalAgentID) + "/retire"
 	if err := n.c.Do(ctx, http.MethodPost, path, nil, nil, &resp, true); err != nil {
@@ -245,7 +245,7 @@ func (n *AgentNamespace) RetireHostedAgent(ctx context.Context, externalAgentID 
 }
 
 // ExchangeMandateCode POST /v1/broker/mandates/exchange：凭审批回调换取码原子领取一次性 Mandate。
-func (n *AgentNamespace) ExchangeMandateCode(ctx context.Context, code string) (*BrokerMandateExchangeResponse, error) {
+func (n *BrokerClient) ExchangeMandate(ctx context.Context, code string) (*BrokerMandateExchangeResponse, error) {
 	var resp BrokerMandateExchangeResponse
 	if err := n.c.Do(ctx, http.MethodPost, "/v1/broker/mandates/exchange", nil, map[string]string{"code": code}, &resp, true); err != nil {
 		return nil, err

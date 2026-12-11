@@ -37,7 +37,7 @@ type AgentActionApprovalApproveResponse struct {
 }
 
 // ListMyApprovals GET /v1/user/agent-approvals：查询待我审批的高危动作列表。
-func (n *AgentNamespace) ListMyApprovals(ctx context.Context, status string) ([]AgentActionApprovalResponse, error) {
+func (n *ApprovalsClient) ListMyApprovals(ctx context.Context, status string) ([]AgentActionApprovalResponse, error) {
 	var q url.Values
 	if status != "" {
 		q = url.Values{"status": []string{status}}
@@ -50,7 +50,7 @@ func (n *AgentNamespace) ListMyApprovals(ctx context.Context, status string) ([]
 }
 
 // ApproveMyAction POST /v1/user/agent-approvals/{approvalUUID}/approve：批准动作并签发一次性 Mandate。
-func (n *AgentNamespace) ApproveMyAction(ctx context.Context, approvalUUID, decisionNote string) (*AgentActionApprovalApproveResponse, error) {
+func (n *ApprovalsClient) ApproveMyAction(ctx context.Context, approvalUUID, decisionNote string) (*AgentActionApprovalApproveResponse, error) {
 	body := map[string]any{}
 	if decisionNote != "" {
 		body["decision_note"] = decisionNote
@@ -64,7 +64,7 @@ func (n *AgentNamespace) ApproveMyAction(ctx context.Context, approvalUUID, deci
 }
 
 // RejectMyAction POST /v1/user/agent-approvals/{approvalUUID}/reject：拒绝动作审批单。
-func (n *AgentNamespace) RejectMyAction(ctx context.Context, approvalUUID, decisionNote string) (*AgentActionApprovalResponse, error) {
+func (n *ApprovalsClient) RejectMyAction(ctx context.Context, approvalUUID, decisionNote string) (*AgentActionApprovalResponse, error) {
 	body := map[string]any{}
 	if decisionNote != "" {
 		body["decision_note"] = decisionNote

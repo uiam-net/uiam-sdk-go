@@ -62,7 +62,7 @@ type RagFilterDocumentsResponse struct {
 }
 
 // RagSearchFilter POST /v1/authz/rag/search-filter：RAG Pre-filter 谓词下推。
-func (n *AgentNamespace) RagSearchFilter(ctx context.Context, req *RagSearchFilterRequest) (*RagSearchFilterResponse, error) {
+func (n *RagClient) SearchFilter(ctx context.Context, req *RagSearchFilterRequest) (*RagSearchFilterResponse, error) {
 	var resp RagSearchFilterResponse
 	if err := n.c.Do(ctx, http.MethodPost, "/v1/authz/rag/search-filter", nil, req, &resp, true); err != nil {
 		return nil, err
@@ -71,7 +71,7 @@ func (n *AgentNamespace) RagSearchFilter(ctx context.Context, req *RagSearchFilt
 }
 
 // RagFilterDocuments POST /v1/authz/rag/filter-documents：RAG Post-filter 候选文档精筛。
-func (n *AgentNamespace) RagFilterDocuments(ctx context.Context, req *RagFilterDocumentsRequest) (*RagFilterDocumentsResponse, error) {
+func (n *RagClient) FilterDocuments(ctx context.Context, req *RagFilterDocumentsRequest) (*RagFilterDocumentsResponse, error) {
 	var resp RagFilterDocumentsResponse
 	if err := n.c.Do(ctx, http.MethodPost, "/v1/authz/rag/filter-documents", nil, req, &resp, true); err != nil {
 		return nil, err

@@ -10,7 +10,7 @@ import (
 )
 
 // 统一工具集成控制面（UTIS v1）工具提供方管理面（/admv1/tool-providers）与运行面
-// （/v1/tool-providers）镜像 DTO 与方法（挂在 AgentNamespace 下，与 Kotlin/TS SDK 一致）。
+// （/v1/tool-providers）镜像 DTO 与方法（挂在 ToolProvidersClient 下，与 Kotlin/TS SDK 一致）。
 
 // ToolProviderPEPCredentials 镜像 agent/ToolProviderResp.json 中的 pep_credentials
 // 子对象（仅创建响应出现一次，其余读取响应为 nil）。
@@ -176,7 +176,7 @@ type ToolProviderListQuery struct {
 }
 
 // ListToolProviders GET /admv1/tool-providers：管理面分页查询工具提供方列表。
-func (n *AgentNamespace) ListToolProviders(ctx context.Context, q ToolProviderListQuery) (*rest.PageResult[ToolProviderResponse], error) {
+func (n *ToolProvidersClient) List(ctx context.Context, q ToolProviderListQuery) (*rest.PageResult[ToolProviderResponse], error) {
 	query := url.Values{}
 	if q.Q != "" {
 		query.Set("q", q.Q)
@@ -201,7 +201,7 @@ func (n *AgentNamespace) ListToolProviders(ctx context.Context, q ToolProviderLi
 }
 
 // GetToolProvider GET /admv1/tool-providers/{uuid}：管理面查询工具提供方详情。
-func (n *AgentNamespace) GetToolProvider(ctx context.Context, uuid string) (*ToolProviderResponse, error) {
+func (n *ToolProvidersClient) Get(ctx context.Context, uuid string) (*ToolProviderResponse, error) {
 	var resp ToolProviderResponse
 	if err := n.c.Do(ctx, http.MethodGet, "/admv1/tool-providers/"+url.PathEscape(uuid), nil, nil, &resp, true); err != nil {
 		return nil, err
@@ -210,7 +210,7 @@ func (n *AgentNamespace) GetToolProvider(ctx context.Context, uuid string) (*Too
 }
 
 // CreateToolProvider POST /admv1/tool-providers：管理面创建工具提供方（201）。
-func (n *AgentNamespace) CreateToolProvider(ctx context.Context, req *ToolProviderCreateRequest) (*ToolProviderResponse, error) {
+func (n *ToolProvidersClient) Create(ctx context.Context, req *ToolProviderCreateRequest) (*ToolProviderResponse, error) {
 	var resp ToolProviderResponse
 	if err := n.c.Do(ctx, http.MethodPost, "/admv1/tool-providers", nil, req, &resp, true); err != nil {
 		return nil, err
@@ -219,7 +219,7 @@ func (n *AgentNamespace) CreateToolProvider(ctx context.Context, req *ToolProvid
 }
 
 // UpdateToolProvider PUT /admv1/tool-providers/{uuid}：管理面更新工具提供方。
-func (n *AgentNamespace) UpdateToolProvider(ctx context.Context, uuid string, req *ToolProviderUpdateRequest) (*ToolProviderResponse, error) {
+func (n *ToolProvidersClient) Update(ctx context.Context, uuid string, req *ToolProviderUpdateRequest) (*ToolProviderResponse, error) {
 	var resp ToolProviderResponse
 	if err := n.c.Do(ctx, http.MethodPut, "/admv1/tool-providers/"+url.PathEscape(uuid), nil, req, &resp, true); err != nil {
 		return nil, err
@@ -228,12 +228,12 @@ func (n *AgentNamespace) UpdateToolProvider(ctx context.Context, uuid string, re
 }
 
 // DeleteToolProvider DELETE /admv1/tool-providers/{uuid}：管理面删除工具提供方并停用绑定 PEP 应用。
-func (n *AgentNamespace) DeleteToolProvider(ctx context.Context, uuid string) error {
+func (n *ToolProvidersClient) Delete(ctx context.Context, uuid string) error {
 	return n.c.Do(ctx, http.MethodDelete, "/admv1/tool-providers/"+url.PathEscape(uuid), nil, nil, nil, true)
 }
 
 // RotateToolProviderSecret POST /admv1/tool-providers/{uuid}/rotate-secret：轮换 PEP M2M 密钥。
-func (n *AgentNamespace) RotateToolProviderSecret(ctx context.Context, uuid string) (*ToolProviderRotateSecretResponse, error) {
+func (n *ToolProvidersClient) RotateSecret(ctx context.Context, uuid string) (*ToolProviderRotateSecretResponse, error) {
 	var resp ToolProviderRotateSecretResponse
 	path := "/admv1/tool-providers/" + url.PathEscape(uuid) + "/rotate-secret"
 	if err := n.c.Do(ctx, http.MethodPost, path, nil, nil, &resp, true); err != nil {
@@ -243,7 +243,7 @@ func (n *AgentNamespace) RotateToolProviderSecret(ctx context.Context, uuid stri
 }
 
 // DiscoverToolProviders GET /v1/tool-providers/discover：运行面发现当前租户已启用工具提供方目录。
-func (n *AgentNamespace) DiscoverToolProviders(ctx context.Context) (*ToolProviderDiscoverResponse, error) {
+func (n *ToolProvidersClient) Discover(ctx context.Context) (*ToolProviderDiscoverResponse, error) {
 	var resp ToolProviderDiscoverResponse
 	if err := n.c.Do(ctx, http.MethodGet, "/v1/tool-providers/discover", nil, nil, &resp, true); err != nil {
 		return nil, err
@@ -252,7 +252,7 @@ func (n *AgentNamespace) DiscoverToolProviders(ctx context.Context) (*ToolProvid
 }
 
 // ResolveOrgMembers POST /v1/tool-providers/org-members/resolve：运行面组织活跃成员解析。
-func (n *AgentNamespace) ResolveOrgMembers(ctx context.Context, req *OrgMembersResolveRequest) (*OrgMembersResolveResponse, error) {
+func (n *ToolProvidersClient) ResolveOrgMembers(ctx context.Context, req *OrgMembersResolveRequest) (*OrgMembersResolveResponse, error) {
 	var resp OrgMembersResolveResponse
 	if err := n.c.Do(ctx, http.MethodPost, "/v1/tool-providers/org-members/resolve", nil, req, &resp, true); err != nil {
 		return nil, err
@@ -261,7 +261,7 @@ func (n *AgentNamespace) ResolveOrgMembers(ctx context.Context, req *OrgMembersR
 }
 
 // SyncToolProviderManifest PUT /v1/tool-providers/{providerCode}/manifest：运行面工具清单幂等同步。
-func (n *AgentNamespace) SyncToolProviderManifest(ctx context.Context, providerCode string, req *ToolProviderManifestRequest) (*ToolProviderManifestSyncResponse, error) {
+func (n *ToolProvidersClient) SyncManifest(ctx context.Context, providerCode string, req *ToolProviderManifestRequest) (*ToolProviderManifestSyncResponse, error) {
 	var resp ToolProviderManifestSyncResponse
 	path := "/v1/tool-providers/" + url.PathEscape(providerCode) + "/manifest"
 	if err := n.c.Do(ctx, http.MethodPut, path, nil, req, &resp, true); err != nil {

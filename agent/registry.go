@@ -143,7 +143,7 @@ type AgentLeastPrivilegeResponse struct {
 }
 
 // GetAgentCard GET /.well-known/agent-card.json：获取 A2A Agent Card（匿名端点）。
-func (n *AgentNamespace) GetAgentCard(ctx context.Context, tenantCode, agentCode string) (map[string]any, error) {
+func (n *RegistryClient) Card(ctx context.Context, tenantCode, agentCode string) (map[string]any, error) {
 	q := url.Values{
 		"tenant_code": []string{tenantCode},
 		"agent_code":  []string{agentCode},
@@ -156,7 +156,7 @@ func (n *AgentNamespace) GetAgentCard(ctx context.Context, tenantCode, agentCode
 }
 
 // GetAgent GET /admv1/agents/{agentUUID}：管理面查询数字员工详情。
-func (n *AgentNamespace) GetAgent(ctx context.Context, agentUUID string) (*AgentResponse, error) {
+func (n *RegistryClient) Get(ctx context.Context, agentUUID string) (*AgentResponse, error) {
 	var resp AgentResponse
 	if err := n.c.Do(ctx, http.MethodGet, "/admv1/agents/"+url.PathEscape(agentUUID), nil, nil, &resp, true); err != nil {
 		return nil, err
@@ -165,7 +165,7 @@ func (n *AgentNamespace) GetAgent(ctx context.Context, agentUUID string) (*Agent
 }
 
 // SuspendAgent POST /admv1/agents/{agentUUID}/suspend：紧急熔断数字员工。
-func (n *AgentNamespace) SuspendAgent(ctx context.Context, agentUUID, reason string) (*AgentResponse, error) {
+func (n *RegistryClient) Suspend(ctx context.Context, agentUUID, reason string) (*AgentResponse, error) {
 	body := map[string]any{}
 	if reason != "" {
 		body["reason"] = reason
@@ -178,7 +178,7 @@ func (n *AgentNamespace) SuspendAgent(ctx context.Context, agentUUID, reason str
 }
 
 // UpdateAgentAutonomy PUT /admv1/agents/{agentUUID}/autonomy：调整数字员工自主度分级。
-func (n *AgentNamespace) UpdateAgentAutonomy(ctx context.Context, agentUUID, autonomyLevel, reason string) (*AgentResponse, error) {
+func (n *RegistryClient) UpdateAutonomy(ctx context.Context, agentUUID, autonomyLevel, reason string) (*AgentResponse, error) {
 	body := map[string]any{"autonomy_level": autonomyLevel}
 	if reason != "" {
 		body["reason"] = reason
@@ -191,7 +191,7 @@ func (n *AgentNamespace) UpdateAgentAutonomy(ctx context.Context, agentUUID, aut
 }
 
 // GetAgentLeastPrivilege GET /admv1/agents/{agentUUID}/least-privilege-recommendations：获取最小权限收敛建议。
-func (n *AgentNamespace) GetAgentLeastPrivilege(ctx context.Context, agentUUID string) (*AgentLeastPrivilegeResponse, error) {
+func (n *RegistryClient) LeastPrivilege(ctx context.Context, agentUUID string) (*AgentLeastPrivilegeResponse, error) {
 	var resp AgentLeastPrivilegeResponse
 	path := "/admv1/agents/" + url.PathEscape(agentUUID) + "/least-privilege-recommendations"
 	if err := n.c.Do(ctx, http.MethodGet, path, nil, nil, &resp, true); err != nil {
