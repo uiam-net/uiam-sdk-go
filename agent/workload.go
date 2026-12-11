@@ -61,7 +61,7 @@ type EphemeralSubTokenIntrospectResponse struct {
 }
 
 // ExchangeWorkloadToken POST /oauth2/workload-token：Workload Identity 联邦换票（匿名端点）。
-func (n *AgentNamespace) ExchangeWorkloadToken(ctx context.Context, req *WorkloadTokenExchangeRequest) (*WorkloadTokenExchangeResponse, error) {
+func (n *WorkloadClient) Exchange(ctx context.Context, req *WorkloadTokenExchangeRequest) (*WorkloadTokenExchangeResponse, error) {
 	payload := *req
 	if payload.GrantType == "" {
 		payload.GrantType = "urn:ietf:params:oauth:grant-type:token-exchange"
@@ -74,7 +74,7 @@ func (n *AgentNamespace) ExchangeWorkloadToken(ctx context.Context, req *Workloa
 }
 
 // IssueSubAgentToken POST /v1/agents/sub-tokens：签发 Ephemeral Sub-Agent 任务态短令牌。
-func (n *AgentNamespace) IssueSubAgentToken(ctx context.Context, req *EphemeralSubTokenRequest) (*EphemeralSubTokenResponse, error) {
+func (n *SubTokensClient) Issue(ctx context.Context, req *EphemeralSubTokenRequest) (*EphemeralSubTokenResponse, error) {
 	var resp EphemeralSubTokenResponse
 	if err := n.c.Do(ctx, http.MethodPost, "/v1/agents/sub-tokens", nil, req, &resp, true); err != nil {
 		return nil, err
@@ -83,7 +83,7 @@ func (n *AgentNamespace) IssueSubAgentToken(ctx context.Context, req *EphemeralS
 }
 
 // IntrospectSubAgentToken POST /v1/agents/sub-tokens/introspect：校验 Ephemeral Sub-Agent 令牌。
-func (n *AgentNamespace) IntrospectSubAgentToken(ctx context.Context, subToken string) (*EphemeralSubTokenIntrospectResponse, error) {
+func (n *SubTokensClient) Introspect(ctx context.Context, subToken string) (*EphemeralSubTokenIntrospectResponse, error) {
 	var resp EphemeralSubTokenIntrospectResponse
 	if err := n.c.Do(ctx, http.MethodPost, "/v1/agents/sub-tokens/introspect", nil, map[string]string{"sub_token": subToken}, &resp, true); err != nil {
 		return nil, err
@@ -92,6 +92,6 @@ func (n *AgentNamespace) IntrospectSubAgentToken(ctx context.Context, subToken s
 }
 
 // RevokeSubAgentTask DELETE /v1/agents/sub-tokens/tasks/{taskID}：按 taskId 级联吊销整棵 Sub-Agent 树。
-func (n *AgentNamespace) RevokeSubAgentTask(ctx context.Context, taskID string) error {
+func (n *SubTokensClient) RevokeTask(ctx context.Context, taskID string) error {
 	return n.c.Do(ctx, http.MethodDelete, "/v1/agents/sub-tokens/tasks/"+url.PathEscape(taskID), nil, nil, nil, true)
 }

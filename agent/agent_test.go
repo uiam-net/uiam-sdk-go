@@ -1,9 +1,9 @@
 package agent_test
 
 import (
-	admin "github.com/uiam-net/uiam-sdk-go/admin"
 	. "github.com/uiam-net/uiam-sdk-go/agent"
 	"github.com/uiam-net/uiam-sdk-go/internal/wiretest"
+	admin "github.com/uiam-net/uiam-sdk-go/management"
 	"github.com/uiam-net/uiam-sdk-go/rest"
 
 	"context"
@@ -86,10 +86,10 @@ func TestAgentNamespaceHTTPFlows(t *testing.T) {
 
 	rc := rest.New(rest.Config{BaseURL: srv.URL})
 	rc.Tokens().Set("bearer-tok", "")
-	ns := NewAgentNamespace(rc)
+	ns := NewAgentClient(rc)
 	ctx := context.Background()
 
-	dec, err := ns.Decide(ctx, &UnifiedDecisionRequest{
+	dec, err := ns.Decisions.Decide(ctx, &UnifiedDecisionRequest{
 		ToolName:     "crm.refund",
 		MandateToken: "m-1",
 		DPoPProof:    "dpop-proof",
@@ -98,12 +98,12 @@ func TestAgentNamespaceHTTPFlows(t *testing.T) {
 		t.Fatalf("Decide failed: resp=%+v err=%v", dec, err)
 	}
 
-	rag, err := ns.RagSearchFilter(ctx, &RagSearchFilterRequest{Action: "read"})
+	rag, err := ns.Rag.SearchFilter(ctx, &RagSearchFilterRequest{Action: "read"})
 	if err != nil || !rag.Allowed || len(rag.AllowedOrgIDs) != 1 {
 		t.Fatalf("RagSearchFilter failed: resp=%+v err=%v", rag, err)
 	}
 
-	wl, err := ns.ExchangeWorkloadToken(ctx, &WorkloadTokenExchangeRequest{
+	wl, err := ns.Workload.Exchange(ctx, &WorkloadTokenExchangeRequest{
 		SubjectToken: "k8s-jwt",
 		AgentCode:    "bot-1",
 		TenantCode:   "acme",
@@ -112,17 +112,17 @@ func TestAgentNamespaceHTTPFlows(t *testing.T) {
 		t.Fatalf("ExchangeWorkloadToken failed: resp=%+v err=%v", wl, err)
 	}
 
-	card, err := ns.GetAgentCard(ctx, "acme", "bot-1")
+	card, err := ns.Registry.Card(ctx, "acme", "bot-1")
 	if err != nil || card["name"] != "Bot 1" {
 		t.Fatalf("GetAgentCard failed: card=%+v err=%v", card, err)
 	}
 
-	ag, err := ns.SuspendAgent(ctx, "ag-1", "anomaly")
+	ag, err := ns.Registry.Suspend(ctx, "ag-1", "anomaly")
 	if err != nil || ag.AgentCode != "agentCode" {
 		t.Fatalf("SuspendAgent failed: resp=%+v err=%v", ag, err)
 	}
 
-	pdp, err := ns.DecideProgrammatic(ctx, &ProgrammaticDecisionRequest{
+	pdp, err := ns.Decisions.Programmatic(ctx, &ProgrammaticDecisionRequest{
 		AgentUUID:             "ag-1",
 		SubjectMembershipUUID: "mem-1",
 		Tool:                  ProgrammaticToolDescriptor{Name: "crm.refund", Category: "connector", RiskLevel: "write"},
@@ -132,7 +132,7 @@ func TestAgentNamespaceHTTPFlows(t *testing.T) {
 		t.Fatalf("DecideProgrammatic failed: resp=%+v err=%v", pdp, err)
 	}
 
-	hosted, err := ns.UpsertHostedAgent(ctx, "ext-bot-1", &BrokerAgentUpsertRequest{
+	hosted, err := ns.Broker.Upsert(ctx, "ext-bot-1", &BrokerAgentUpsertRequest{
 		DisplayName:   "Bot 1",
 		AutonomyLevel: "L2_BOUNDED",
 	})
@@ -140,7 +140,7 @@ func TestAgentNamespaceHTTPFlows(t *testing.T) {
 		t.Fatalf("UpsertHostedAgent failed: resp=%+v err=%v", hosted, err)
 	}
 
-	mnd, err := ns.ExchangeMandateCode(ctx, "mxc_1")
+	mnd, err := ns.Broker.ExchangeMandate(ctx, "mxc_1")
 	if err != nil || mnd.MandateToken != "mnd_1" {
 		t.Fatalf("ExchangeMandateCode failed: resp=%+v err=%v", mnd, err)
 	}
@@ -197,20 +197,20 @@ func TestToolProviderHTTPFlows(t *testing.T) {
 
 	rc := rest.New(rest.Config{BaseURL: srv.URL})
 	rc.Tokens().Set("bearer-tok", "")
-	ns := NewAgentNamespace(rc)
+	ns := NewAgentClient(rc)
 	ctx := context.Background()
 
-	page, err := ns.ListToolProviders(ctx, ToolProviderListQuery{Q: "crm", ProviderType: "native_dual_mode", Page: 1, Size: 20})
+	page, err := ns.ToolProviders.List(ctx, ToolProviderListQuery{Q: "crm", ProviderType: "native_dual_mode", Page: 1, Size: 20})
 	if err != nil || len(page.Data) != 1 || page.Data[0].Code != "crm-erp" {
 		t.Fatalf("ListToolProviders failed: page=%+v err=%v", page, err)
 	}
 
-	got, err := ns.GetToolProvider(ctx, "tp-1")
+	got, err := ns.ToolProviders.Get(ctx, "tp-1")
 	if err != nil || got.UUID != "uuid" {
 		t.Fatalf("GetToolProvider failed: resp=%+v err=%v", got, err)
 	}
 
-	created, err := ns.CreateToolProvider(ctx, &ToolProviderCreateRequest{
+	created, err := ns.ToolProviders.Create(ctx, &ToolProviderCreateRequest{
 		Code:              "crm-erp",
 		DisplayName:       "CRM ERP",
 		ProviderType:      "native_dual_mode",
@@ -220,31 +220,31 @@ func TestToolProviderHTTPFlows(t *testing.T) {
 		t.Fatalf("CreateToolProvider failed: resp=%+v err=%v", created, err)
 	}
 
-	updated, err := ns.UpdateToolProvider(ctx, "tp-1", &ToolProviderUpdateRequest{DisplayName: "CRM ERP v2"})
+	updated, err := ns.ToolProviders.Update(ctx, "tp-1", &ToolProviderUpdateRequest{DisplayName: "CRM ERP v2"})
 	if err != nil || updated.UUID != "uuid" {
 		t.Fatalf("UpdateToolProvider failed: resp=%+v err=%v", updated, err)
 	}
 
-	if err := ns.DeleteToolProvider(ctx, "tp-1"); err != nil {
+	if err := ns.ToolProviders.Delete(ctx, "tp-1"); err != nil {
 		t.Fatalf("DeleteToolProvider failed: err=%v", err)
 	}
 
-	rot, err := ns.RotateToolProviderSecret(ctx, "tp-1")
+	rot, err := ns.ToolProviders.RotateSecret(ctx, "tp-1")
 	if err != nil || rot.ClientSecret != "clientSecret" {
 		t.Fatalf("RotateToolProviderSecret failed: resp=%+v err=%v", rot, err)
 	}
 
-	disc, err := ns.DiscoverToolProviders(ctx)
+	disc, err := ns.ToolProviders.Discover(ctx)
 	if err != nil || len(disc.Data) != 1 || disc.Data[0].ToolCount != 1 {
 		t.Fatalf("DiscoverToolProviders failed: resp=%+v err=%v", disc, err)
 	}
 
-	resolved, err := ns.ResolveOrgMembers(ctx, &OrgMembersResolveRequest{OrgUUIDs: []string{"org-1"}})
+	resolved, err := ns.ToolProviders.ResolveOrgMembers(ctx, &OrgMembersResolveRequest{OrgUUIDs: []string{"org-1"}})
 	if err != nil || len(resolved.IdentityUUIDs) != 1 || len(resolved.MembershipUUIDs) != 1 {
 		t.Fatalf("ResolveOrgMembers failed: resp=%+v err=%v", resolved, err)
 	}
 
-	synced, err := ns.SyncToolProviderManifest(ctx, "crm-erp", &ToolProviderManifestRequest{
+	synced, err := ns.ToolProviders.SyncManifest(ctx, "crm-erp", &ToolProviderManifestRequest{
 		SchemaVersion:     "utis/1.0",
 		ProviderType:      "native_dual_mode",
 		DisplayName:       "CRM ERP",
