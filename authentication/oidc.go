@@ -33,8 +33,8 @@ type ClientCredentialsRequest struct {
 }
 
 // OIDCClient OIDC 令牌端点（服务端 /oidc/token）。与 uiam-sdk-typescript
-// OidcNamespace.token() 平级；authorization_code/refresh_token/password grant
-// 由其覆盖，本域先补 Go 侧缺口 client_credentials（M2M 验收链刚需）。
+// OidcNamespace.token() 平级；覆盖 client_credentials（M2M 机器令牌）与
+// authorization_code（OAuth2.1 授权码换发，PKCE）两个 grant。
 // 令牌不写 TokenStorage——机器令牌与会话令牌混存会污染用户态上下文。
 type OIDCClient struct {
 	c *rest.Client
@@ -52,6 +52,41 @@ func (n *OIDCClient) ClientCredentials(ctx context.Context, req *ClientCredentia
 	form := url.Values{
 		"grant_type": {"client_credentials"},
 		"scope":      {scope},
+	}
+	var resp OIDCTokenResponse
+	if err := n.c.DoForm(ctx, "/oidc/token", form, req.ClientID, req.ClientSecret, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// AuthorizationCodeRequest 是 authorization_code grant（OAuth2.1）：授权端点
+// （SPA access_token 换 code，authentication.Authorize）签发的一次性 code
+// 换取目标应用令牌。PKCE：授权请求带 code_challenge 时必须回 code_verifier。
+type AuthorizationCodeRequest struct {
+	// ClientID 应用 code（Basic 用户名）。
+	ClientID string
+	// ClientSecret 应用密钥（仅本请求使用，SDK 不落任何存储）。
+	ClientSecret string
+	// Code 授权端点签发的 authorization_code（一次性、短时效）。
+	Code string
+	// RedirectURI 必须与授权请求完全一致（服务端逐一比对）。
+	RedirectURI string
+	// CodeVerifier PKCE 校验器（S256 challenge 对应的原文）。
+	CodeVerifier string
+}
+
+// AuthorizationCode POST /oidc/token（grant_type=authorization_code）。
+// 与 ClientCredentials 同端点同响应 wire（OIDCTokenResponse，授权码流含
+// refresh_token）；令牌不写 TokenStorage，由调用方显式装入目标实例。
+func (n *OIDCClient) AuthorizationCode(ctx context.Context, req *AuthorizationCodeRequest) (*OIDCTokenResponse, error) {
+	form := url.Values{
+		"grant_type":   {"authorization_code"},
+		"code":         {req.Code},
+		"redirect_uri": {req.RedirectURI},
+	}
+	if req.CodeVerifier != "" {
+		form.Set("code_verifier", req.CodeVerifier)
 	}
 	var resp OIDCTokenResponse
 	if err := n.c.DoForm(ctx, "/oidc/token", form, req.ClientID, req.ClientSecret, &resp); err != nil {

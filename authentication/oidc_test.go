@@ -112,3 +112,55 @@ func TestDoFormBasicAuthWire(t *testing.T) {
 		t.Fatalf("authorization = %q, want %q", got, want)
 	}
 }
+
+// 行为测试：authorization_code 走 Basic 认证 + form wire（grant_type/code/
+// redirect_uri/code_verifier），令牌不落 TokenStorage（防与会话令牌混存）。
+func TestOIDCAuthorizationCode(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/oidc/token" {
+			t.Errorf("request = %s %s", r.Method, r.URL.Path)
+		}
+		user, pass, ok := r.BasicAuth()
+		if !ok || user != "web-app" || pass != "app-secret" {
+			t.Errorf("basic auth = %q/%q ok=%v", user, pass, ok)
+		}
+		if err := r.ParseForm(); err != nil {
+			t.Fatalf("parse form: %v", err)
+		}
+		for field, want := range map[string]string{
+			"grant_type":    "authorization_code",
+			"code":          "auth-code-1",
+			"redirect_uri":  "https://app.example.com/callback",
+			"code_verifier": "pkce-verifier-plain",
+		} {
+			if got := r.PostForm.Get(field); got != want {
+				t.Errorf("%s = %q, want %q", field, got, want)
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"access_token": "authcode-token", "refresh_token": "authcode-refresh",
+			"token_type": "Bearer", "expires_in": 3600, "scope": "openid profile"}`))
+	}))
+	t.Cleanup(srv.Close)
+	c, err := uiam.New(uiam.Config{BaseURL: srv.URL})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	c.Tokens().Set("user-session-token", "refresh")
+
+	resp, err := NewAuthenticationClient(c.Client).OIDC.AuthorizationCode(context.Background(),
+		&AuthorizationCodeRequest{
+			ClientID: "web-app", ClientSecret: "app-secret",
+			Code: "auth-code-1", RedirectURI: "https://app.example.com/callback",
+			CodeVerifier: "pkce-verifier-plain",
+		})
+	if err != nil {
+		t.Fatalf("authorization code: %v", err)
+	}
+	if resp.AccessToken != "authcode-token" || resp.RefreshToken != "authcode-refresh" || resp.Scope != "openid profile" {
+		t.Fatalf("token drifted: %+v", resp)
+	}
+	if access, _ := c.Tokens().Get(); access != "user-session-token" {
+		t.Fatalf("exchanged token leaked into TokenStorage: %q", access)
+	}
+}
