@@ -1,8 +1,8 @@
 package portal_test
 
 import (
-	"code.zhenbei.tech/uiam/sdk-go/internal/wiretest"
-	. "code.zhenbei.tech/uiam/sdk-go/portal"
+	"github.com/uiam-net/uiam-sdk-go/internal/wiretest"
+	. "github.com/uiam-net/uiam-sdk-go/portal"
 
 	"encoding/json"
 	"testing"

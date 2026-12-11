@@ -1,8 +1,8 @@
 package system_test
 
 import (
-	uiam "code.zhenbei.tech/uiam/sdk-go"
-	. "code.zhenbei.tech/uiam/sdk-go/system"
+	uiam "github.com/uiam-net/uiam-sdk-go"
+	. "github.com/uiam-net/uiam-sdk-go/system"
 
 	"context"
 	"encoding/json"
@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"code.zhenbei.tech/uiam/sdk-go/rest"
+	"github.com/uiam-net/uiam-sdk-go/rest"
 )
 
 // 行为测试：GET /sysv1/system/status 公开端点（无 Authorization 头），

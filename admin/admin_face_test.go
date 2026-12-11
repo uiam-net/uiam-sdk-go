@@ -1,9 +1,9 @@
 package admin_test
 
 import (
-	uiam "code.zhenbei.tech/uiam/sdk-go"
-	. "code.zhenbei.tech/uiam/sdk-go/admin"
-	system "code.zhenbei.tech/uiam/sdk-go/system"
+	uiam "github.com/uiam-net/uiam-sdk-go"
+	. "github.com/uiam-net/uiam-sdk-go/admin"
+	system "github.com/uiam-net/uiam-sdk-go/system"
 
 	"context"
 	"encoding/json"
@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"code.zhenbei.tech/uiam/sdk-go/rest"
+	"github.com/uiam-net/uiam-sdk-go/rest"
 )
 
 func newAdminFaceClient(t *testing.T, h http.HandlerFunc) *uiam.Client {

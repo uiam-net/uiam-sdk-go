@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
-	"code.zhenbei.tech/uiam/sdk-go/authn"
-	"code.zhenbei.tech/uiam/sdk-go/rest"
+	"github.com/uiam-net/uiam-sdk-go/authn"
+	"github.com/uiam-net/uiam-sdk-go/rest"
 )
 
 // fakeUIAM 镜像服务端关键端点；LoginResp/权限等直接回放 wire fixtures，

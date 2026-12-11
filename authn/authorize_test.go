@@ -1,8 +1,8 @@
 package authn_test
 
 import (
-	uiam "code.zhenbei.tech/uiam/sdk-go"
-	. "code.zhenbei.tech/uiam/sdk-go/authn"
+	uiam "github.com/uiam-net/uiam-sdk-go"
+	. "github.com/uiam-net/uiam-sdk-go/authn"
 
 	"context"
 	"encoding/json"

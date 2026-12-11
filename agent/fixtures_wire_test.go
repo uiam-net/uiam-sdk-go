@@ -1,8 +1,8 @@
 package agent_test
 
 import (
-	. "code.zhenbei.tech/uiam/sdk-go/agent"
-	"code.zhenbei.tech/uiam/sdk-go/internal/wiretest"
+	. "github.com/uiam-net/uiam-sdk-go/agent"
+	"github.com/uiam-net/uiam-sdk-go/internal/wiretest"
 
 	"testing"
 )
