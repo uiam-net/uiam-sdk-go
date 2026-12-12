@@ -27,7 +27,7 @@ func newRootClient(cfg Config) (*rest.Client, error) {
 }
 
 // UserClient 是用户自助入口：当前登录用户视角的最小能力面——认证门面
-// （白名单方法，见 authentication.UserAuthenticationClient）+ 八个自助
+// （白名单方法，见 authentication.UserAuthenticationClient）+ 九个自助
 // 子客户端。程序换机器令牌、管理员操作等场景用 AdminClient 或组合根 New。
 //
 // 用法：user.Sessions.List(...)、user.Profile.ChangePassword(...)、
@@ -42,14 +42,15 @@ type UserClient struct {
 	// Overview 总览；Sessions 在线会话；Profile 资料/MFA；Context 租户与
 	// 空间上下文；Applications 可见应用；AppGroups 应用分组；ApiKeys 个人
 	// API Key；Security 登录历史。
-	Overview     *account.OverviewClient
-	Sessions     *account.SessionsClient
-	Profile      *account.ProfileClient
-	Context      *account.ContextClient
-	Applications *account.ApplicationsClient
-	AppGroups    *account.AppGroupsClient
-	ApiKeys      *account.ApiKeysClient
-	Security     *account.SecurityClient
+	Overview       *account.OverviewClient
+	Sessions       *account.SessionsClient
+	Profile        *account.ProfileClient
+	Context        *account.ContextClient
+	Applications   *account.ApplicationsClient
+	AppGroups      *account.AppGroupsClient
+	ApiKeys        *account.ApiKeysClient
+	Security       *account.SecurityClient
+	AccessRequests *account.UserAccessRequestsClient
 
 	rc *rest.Client
 }
@@ -70,6 +71,7 @@ func NewUserClient(cfg Config) (*UserClient, error) {
 		AppGroups:      account.NewAppGroupsClient(rc),
 		ApiKeys:        account.NewApiKeysClient(rc),
 		Security:       account.NewSecurityClient(rc),
+		AccessRequests: account.NewUserAccessRequestsClient(rc),
 		rc:             rc,
 	}, nil
 }

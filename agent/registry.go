@@ -199,3 +199,60 @@ func (n *RegistryClient) LeastPrivilege(ctx context.Context, agentUUID string) (
 	}
 	return &resp, nil
 }
+
+// AgentInstantiateRequest instantiates a template visible to the current tenant.
+type AgentInstantiateRequest struct {
+	TemplateUUID        string         `json:"template_uuid,omitempty"`
+	TemplateCode        string         `json:"template_code,omitempty"`
+	TemplateVersion     string         `json:"template_version,omitempty"`
+	AgentCode           string         `json:"agent_code,omitempty"`
+	DisplayName         string         `json:"display_name,omitempty"`
+	Description         string         `json:"description,omitempty"`
+	OwnerTeamUUID       string         `json:"owner_team_uuid,omitempty"`
+	OwnerUserUUID       string         `json:"owner_user_uuid"`
+	AIC                 string         `json:"aic,omitempty"`
+	ExternalAgentSystem string         `json:"external_agent_system,omitempty"`
+	ExternalAgentID     string         `json:"external_agent_id,omitempty"`
+	SpaceID             string         `json:"space_id,omitempty"`
+	AutonomyLevel       string         `json:"autonomy_level,omitempty"`
+	BoundaryOverride    map[string]any `json:"boundary_override,omitempty"`
+	MaxTokenTTLOverride *int           `json:"max_token_ttl_override,omitempty"`
+}
+
+func (n *RegistryClient) Instantiate(ctx context.Context, req *AgentInstantiateRequest) (*AgentInstantiateResponse, error) {
+	var resp AgentInstantiateResponse
+	if err := n.c.Do(ctx, http.MethodPost, "/admv1/agents", nil, req, &resp, true); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (n *RegistryClient) Activate(ctx context.Context, uuid string) (*AgentResponse, error) {
+	return n.transition(ctx, uuid, "activate")
+}
+
+func (n *RegistryClient) Retire(ctx context.Context, uuid string) (*AgentResponse, error) {
+	return n.transition(ctx, uuid, "retire")
+}
+
+func (n *RegistryClient) transition(ctx context.Context, uuid, action string) (*AgentResponse, error) {
+	var resp AgentResponse
+	path := "/admv1/agents/" + url.PathEscape(uuid) + "/" + action
+	if err := n.c.Do(ctx, http.MethodPost, path, nil, nil, &resp, true); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (n *RegistryClient) RotateCredentials(ctx context.Context, uuid string, gracePeriodHours *int) (*AgentCredentialResponse, error) {
+	var resp AgentCredentialResponse
+	var body any
+	if gracePeriodHours != nil {
+		body = map[string]int{"grace_period_hours": *gracePeriodHours}
+	}
+	path := "/admv1/agents/" + url.PathEscape(uuid) + "/rotate-credentials"
+	if err := n.c.Do(ctx, http.MethodPost, path, nil, body, &resp, true); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}

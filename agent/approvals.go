@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+
+	"github.com/uiam-net/uiam-sdk-go/internal/wire"
 )
 
 // ---- HITL 动作审批（高危动作审批单 + 一次性 Mandate）----
@@ -42,7 +44,7 @@ func (n *ApprovalsClient) ListMyApprovals(ctx context.Context, status string) ([
 	if status != "" {
 		q = url.Values{"status": []string{status}}
 	}
-	var resp []AgentActionApprovalResponse
+	var resp wire.ListData[AgentActionApprovalResponse]
 	if err := n.c.Do(ctx, http.MethodGet, "/v1/user/agent-approvals", q, nil, &resp, true); err != nil {
 		return nil, err
 	}

@@ -1,6 +1,7 @@
 package account
 
 import (
+	"github.com/uiam-net/uiam-sdk-go/internal/wire"
 	"github.com/uiam-net/uiam-sdk-go/rest"
 
 	"context"
@@ -157,7 +158,7 @@ func (n *ProfileClient) MfaStatus(ctx context.Context) (*MfaStatusResponse, erro
 
 // MfaFactors GET /v1/user/profile/mfa/factors（已启用且已验证的因子清单，裸数组）。
 func (n *ProfileClient) MfaFactors(ctx context.Context) ([]*MfaFactorResponse, error) {
-	var resp []*MfaFactorResponse
+	var resp wire.ListData[*MfaFactorResponse]
 	if err := n.c.Do(ctx, http.MethodGet, "/v1/user/profile/mfa/factors", nil, nil, &resp, true); err != nil {
 		return nil, err
 	}
@@ -223,7 +224,7 @@ func (n *ProfileClient) BackupCodeCount(ctx context.Context) (*BackupCodeCountRe
 // DisableFactor DELETE /v1/user/profile/mfa/{factorId}（软删除指定 MFA 因子；
 // 子路径对齐 TS profile.ts 的 `${BASE}/mfa/${factorId}`）。
 func (n *ProfileClient) DisableFactor(ctx context.Context, factorID string) (*FactorRemoveResponse, error) {
-	var resp FactorRemoveResponse
+	resp := FactorRemoveResponse{Removed: true}
 	path := "/v1/user/profile/mfa/" + url.PathEscape(factorID)
 	if err := n.c.Do(ctx, http.MethodDelete, path, nil, nil, &resp, true); err != nil {
 		return nil, err

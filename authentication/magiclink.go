@@ -25,11 +25,13 @@ type MagicLinkRequestResponse struct {
 
 // MagicLinkVerifyResponse 是 POST /v1/magic-link/verify 的响应
 // （fixtures magiclink/MagicLinkVerifyResp.json）；token 消耗型，二次校验失败。
+// identityId 服务端可空（当前匿名建令牌不绑身份，恒 null）——用指针镜像保
+// null/"" 语义不失真。
 type MagicLinkVerifyResponse struct {
-	Success    bool   `json:"success"`
-	IdentityID string `json:"identity_id"`
-	Contact    string `json:"contact"`
-	Context    string `json:"context"`
+	Success    bool    `json:"success"`
+	IdentityID *string `json:"identity_id"`
+	Contact    string  `json:"contact"`
+	Context    string  `json:"context"`
 }
 
 // MagicLinkClient 邮件魔法链接（免密登录）。

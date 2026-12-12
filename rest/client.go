@@ -115,7 +115,7 @@ func (c *Client) DoWithHeaders(ctx context.Context, method, path string, query u
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return parseAPIError(resp.StatusCode, raw)
 	}
-	if out == nil {
+	if out == nil || resp.StatusCode == http.StatusNoContent {
 		return nil
 	}
 	if len(bytes.TrimSpace(raw)) == 0 {

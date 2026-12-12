@@ -26,7 +26,7 @@ go get github.com/uiam-net/uiam-sdk-go
 
 | 入口 | 用途 | 公开形态 |
 |---|---|---|
-| `NewUserClient` | 当前账号自助 | `Authentication` 认证门面（白名单方法，机器令牌与指定目标登出不在此入口）+ 八个自助子客户端：`user.Sessions.List(...)`、`user.Profile.ChangePassword(...)` |
+| `NewUserClient` | 当前账号自助 | `Authentication` 认证门面（白名单方法，机器令牌与指定目标登出不在此入口）+ 九个自助子客户端：`user.Sessions.List(...)`、`user.Profile.ChangePassword(...)` |
 | `NewAdminClient` | 租户管理 / 平台运维 / 获授权程序 | 两个管理域调用点显式区分：`admin.Tenant.Users.BatchImport(...)`（/admv1）、`admin.Platform.Provision.CreateTenant(...)`（/sysv1）；`Authentication` 为完整认证面（含 `OIDC.ClientCredentials` 机器令牌） |
 | `New` | 完整组合根 | 五受众面全量挂载（含 `Agent` 机器面），`*rest.Client` 内嵌、原始调用兜底；Agent 运行调用沿用 `client.Agent.*` 或 `agent.NewAgentClient(rest.New(cfg))` |
 
@@ -83,7 +83,7 @@ import (
     "github.com/uiam-net/uiam-sdk-go/platform"
 )
 
-// 用户自助：认证门面白名单 + 八个自助子客户端
+// 用户自助：认证门面白名单 + 九个自助子客户端
 user, _ := uiam.NewUserClient(uiam.Config{BaseURL: "https://uiam.example.com"})
 _, _ = user.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "neo", Password: "pw"})
 sessions, _ := user.Sessions.List(ctx, 1, 20) // 自动附 Bearer

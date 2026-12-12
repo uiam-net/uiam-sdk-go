@@ -159,3 +159,33 @@ func (n *UsersClient) Activate(ctx context.Context, membershipUUID string) error
 	path := "/admv1/users/" + url.PathEscape(membershipUUID) + "/activate"
 	return n.c.Do(ctx, http.MethodPost, path, nil, nil, nil, true)
 }
+
+func (n *UsersClient) Get(ctx context.Context, membershipUUID string) (*UserDetailResponse, error) {
+	var response UserDetailResponse
+	path := "/admv1/users/" + url.PathEscape(membershipUUID)
+	if err := n.c.Do(ctx, http.MethodGet, path, nil, nil, &response, true); err != nil {
+		return nil, err
+	}
+	return &response, nil
+}
+
+func (n *UsersClient) Delete(ctx context.Context, membershipUUID string) error {
+	return n.c.Do(ctx, http.MethodDelete, "/admv1/users/"+url.PathEscape(membershipUUID), nil, nil, nil, true)
+}
+
+// OneTimePasswordResponse 是 HR 一次性密码签发响应（明文仅本次可见；server OneTimePasswordResp）。
+type OneTimePasswordResponse struct {
+	Password  string `json:"password"`
+	ExpiresAt string `json:"expires_at"`
+}
+
+// IssueOneTimePassword POST /admv1/users/{id}/one-time-passwords（HR 一次性密码：
+// 明文 password 仅本次响应可见，24h 有效；守卫码 tenant:user:reset_password）。
+func (n *UsersClient) IssueOneTimePassword(ctx context.Context, id string) (*OneTimePasswordResponse, error) {
+	var response OneTimePasswordResponse
+	path := "/admv1/users/" + url.PathEscape(id) + "/one-time-passwords"
+	if err := n.c.Do(ctx, http.MethodPost, path, nil, nil, &response, true); err != nil {
+		return nil, err
+	}
+	return &response, nil
+}

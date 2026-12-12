@@ -28,7 +28,7 @@ func TestFixtureMagicLinkResps(t *testing.T) {
 	if err := json.Unmarshal(wiretest.Load(t, "../testdata/wire/magiclink/MagicLinkVerifyResp.json"), &verify); err != nil {
 		t.Fatalf("unmarshal verify: %v", err)
 	}
-	if !verify.Success || verify.IdentityID != "identityId" || verify.Contact != "contact" || verify.Context != "context" {
+	if !verify.Success || verify.IdentityID == nil || *verify.IdentityID != "identityId" || verify.Contact != "contact" || verify.Context != "context" {
 		t.Errorf("magic link verify drifted: %+v", verify)
 	}
 }
@@ -78,7 +78,7 @@ func TestMagicLinkFlow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("verify: %v", err)
 	}
-	if !verified.Success || verified.IdentityID != "identityId" || verified.Contact != "contact" || verified.Context != "context" {
+	if !verified.Success || verified.IdentityID == nil || *verified.IdentityID != "identityId" || verified.Contact != "contact" || verified.Context != "context" {
 		t.Fatalf("verify resp drifted: %+v", verified)
 	}
 	if vq := captured["verify_query"].(url.Values); vq.Get("token") != "token" {
