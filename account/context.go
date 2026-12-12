@@ -1,6 +1,7 @@
 package account
 
 import (
+	"github.com/uiam-net/uiam-sdk-go/internal/wire"
 	"github.com/uiam-net/uiam-sdk-go/management"
 	"github.com/uiam-net/uiam-sdk-go/rest"
 
@@ -103,7 +104,7 @@ func NewContextClient(c *rest.Client) *ContextClient { return &ContextClient{c: 
 
 // Tenants GET /v1/user/tenants（当前身份可达租户，去重，带 is_primary/access_level）。
 func (n *ContextClient) Tenants(ctx context.Context) ([]*UserTenantResponse, error) {
-	var resp []*UserTenantResponse
+	var resp wire.ListData[*UserTenantResponse]
 	if err := n.c.Do(ctx, http.MethodGet, "/v1/user/tenants", nil, nil, &resp, true); err != nil {
 		return nil, err
 	}
@@ -123,7 +124,7 @@ func (n *ContextClient) Spaces(ctx context.Context) (*UserSpacesResponse, error)
 // 列表，path 为租户 uuid——选租户后选空间的上下文路径）。
 func (n *ContextClient) TenantSpaces(ctx context.Context, tenantUUID string) ([]*UserSpaceResponse, error) {
 	path := "/v1/user/tenants/" + url.PathEscape(tenantUUID) + "/spaces"
-	var resp []*UserSpaceResponse
+	var resp wire.ListData[*UserSpaceResponse]
 	if err := n.c.Do(ctx, http.MethodGet, path, nil, nil, &resp, true); err != nil {
 		return nil, err
 	}

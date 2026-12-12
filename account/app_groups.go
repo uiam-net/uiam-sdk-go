@@ -1,6 +1,7 @@
 package account
 
 import (
+	"github.com/uiam-net/uiam-sdk-go/internal/wire"
 	"github.com/uiam-net/uiam-sdk-go/rest"
 
 	"context"
@@ -28,7 +29,7 @@ func NewAppGroupsClient(c *rest.Client) *AppGroupsClient { return &AppGroupsClie
 
 // List GET /v1/user/app-groups（当前用户可见的应用分组及每组可见应用数，裸数组）。
 func (n *AppGroupsClient) List(ctx context.Context) ([]*UserAppGroupResponse, error) {
-	var resp []*UserAppGroupResponse
+	var resp wire.ListData[*UserAppGroupResponse]
 	if err := n.c.Do(ctx, http.MethodGet, "/v1/user/app-groups", nil, nil, &resp, true); err != nil {
 		return nil, err
 	}

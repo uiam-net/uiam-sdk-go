@@ -1,6 +1,7 @@
 package authentication
 
 import (
+	"github.com/uiam-net/uiam-sdk-go/internal/wire"
 	"github.com/uiam-net/uiam-sdk-go/rest"
 
 	"context"
@@ -197,7 +198,7 @@ func (n *PasskeyClient) AssertionResult(ctx context.Context, req *WebAuthnLoginR
 // ListCredentials GET /v1/authn/passkey/credentials — 当前用户的 passkey 列表
 // （需登录态）。
 func (n *PasskeyClient) ListCredentials(ctx context.Context) ([]*WebAuthnCredentialResponse, error) {
-	var resp []*WebAuthnCredentialResponse
+	var resp wire.ListData[*WebAuthnCredentialResponse]
 	if err := n.c.Do(ctx, http.MethodGet, passkeyBase+"/credentials", nil, nil, &resp, true); err != nil {
 		return nil, err
 	}

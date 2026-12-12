@@ -1,6 +1,7 @@
 package account
 
 import (
+	"github.com/uiam-net/uiam-sdk-go/internal/wire"
 	"github.com/uiam-net/uiam-sdk-go/rest"
 
 	"context"
@@ -35,7 +36,7 @@ func (n *SecurityClient) LoginHistory(ctx context.Context, limit int) ([]*UserLo
 		limit = 20
 	}
 	q := url.Values{"limit": []string{strconv.Itoa(limit)}}
-	var resp []*UserLoginHistoryResponse
+	var resp wire.ListData[*UserLoginHistoryResponse]
 	if err := n.c.Do(ctx, http.MethodGet, "/v1/user/security/login-history", q, nil, &resp, true); err != nil {
 		return nil, err
 	}
