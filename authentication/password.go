@@ -57,3 +57,17 @@ func (n *PasswordResetClient) Confirm(ctx context.Context, req *PasswordResetCon
 	}
 	return &resp, nil
 }
+
+// OneTimePasswordChangeRequest 是 POST /v1/user/password/one-time/change 的请求体
+// （匿名可调；server OneTimePasswordChangeReq）。
+type OneTimePasswordChangeRequest struct {
+	TenantCode      string `json:"tenant_code,omitempty"`
+	Identifier      string `json:"identifier"`
+	OneTimePassword string `json:"one_time_password"`
+	NewPassword     string `json:"new_password"`
+}
+
+// ChangeWithOneTimePassword POST /v1/user/password/one-time/change（HR 一次性密码改密，204）。
+func (n *PasswordResetClient) ChangeWithOneTimePassword(ctx context.Context, req *OneTimePasswordChangeRequest) error {
+	return n.c.Do(ctx, http.MethodPost, "/v1/user/password/one-time/change", nil, req, nil, false)
+}

@@ -31,6 +31,9 @@ type ManagementClient struct {
 	Webhooks           *WebhooksClient
 	IdentitySources    *IdentitySourcesClient
 	Bridge             *BridgeClient
+	Invitations        *InvitationsClient
+	UserGroups         *UserGroupsClient
+	Positions          *PositionsClient
 }
 
 // NewClient 构造管理面客户端（由组合根挂载）。
@@ -50,6 +53,9 @@ func NewManagementClient(c *rest.Client) *ManagementClient {
 		Webhooks:           NewWebhooksClient(c),
 		IdentitySources:    NewIdentitySourcesClient(c),
 		Bridge:             NewBridgeClient(c),
+		Invitations:        &InvitationsClient{c: c},
+		UserGroups:         NewUserGroupsClient(c),
+		Positions:          NewPositionsClient(c),
 	}
 }
 

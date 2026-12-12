@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strconv"
 )
 
 // ---- 组织（uiam-dept OrganizationController）----
@@ -119,4 +120,117 @@ func (n *OrganizationsClient) Delete(ctx context.Context, id string) (bool, erro
 		return false, err
 	}
 	return resp, nil
+}
+
+// OrganizationMemberResponse describes a member assigned to an organization in the current space.
+type OrganizationMemberResponse struct {
+	ID            string `json:"id"`
+	TenantID      string `json:"tenant_id"`
+	SpaceID       string `json:"space_id"`
+	Username      string `json:"username"`
+	MemberType    string `json:"member_type"`
+	Status        *int   `json:"status"`
+	IsPrimary     *bool  `json:"is_primary"`
+	ExternalID    string `json:"external_id"`
+	IdentityID    string `json:"identity_id"`
+	PositionName  string `json:"position_name"`
+	PositionCode  string `json:"position_code"`
+	DisplayName   string `json:"display_name"`
+	Email         string `json:"email"`
+	Phone         string `json:"phone"`
+	AvatarURL     string `json:"avatar_url"`
+	ContractStart string `json:"contract_start"`
+	ContractEnd   string `json:"contract_end"`
+	CreatedAt     string `json:"created_at"`
+	UpdatedAt     string `json:"updated_at"`
+}
+
+func (n *OrganizationsClient) Get(ctx context.Context, id string) (*OrganizationResponse, error) {
+	var response OrganizationResponse
+	if err := n.c.Do(ctx, http.MethodGet, "/admv1/organizations/"+url.PathEscape(id), nil, nil, &response, true); err != nil {
+		return nil, err
+	}
+	return &response, nil
+}
+
+// Ancestors returns the parents of an organization up to the root.
+func (n *OrganizationsClient) Ancestors(ctx context.Context, id string) (*rest.PageResult[OrganizationResponse], error) {
+	var response rest.PageResult[OrganizationResponse]
+	path := "/admv1/organizations/" + url.PathEscape(id) + "/ancestors"
+	if err := n.c.Do(ctx, http.MethodGet, path, nil, nil, &response, true); err != nil {
+		return nil, err
+	}
+	return &response, nil
+}
+
+// Move reparents a subtree. A nil targetParentID moves it to the root.
+func (n *OrganizationsClient) Move(ctx context.Context, id string, targetParentID *string) (bool, error) {
+	var response bool
+	path := "/admv1/organizations/" + url.PathEscape(id) + "/move"
+	body := struct {
+		OrgID          string  `json:"org_id"`
+		TargetParentID *string `json:"target_parent_id"`
+	}{OrgID: id, TargetParentID: targetParentID}
+	if err := n.c.Do(ctx, http.MethodPost, path, nil, body, &response, true); err != nil {
+		return false, err
+	}
+	return response, nil
+}
+
+func (n *OrganizationsClient) Members(ctx context.Context, id string) (*rest.PageResult[OrganizationMemberResponse], error) {
+	var response rest.PageResult[OrganizationMemberResponse]
+	path := "/admv1/organizations/" + url.PathEscape(id) + "/members"
+	if err := n.c.Do(ctx, http.MethodGet, path, nil, nil, &response, true); err != nil {
+		return nil, err
+	}
+	return &response, nil
+}
+
+func (n *OrganizationsClient) AddMember(ctx context.Context, id, membershipUUID string, primary bool) (bool, error) {
+	var added bool
+	path := "/admv1/organizations/" + url.PathEscape(id) + "/members/" + url.PathEscape(membershipUUID)
+	err := n.c.Do(ctx, http.MethodPost, path, url.Values{"isPrimary": {strconv.FormatBool(primary)}}, nil, &added, true)
+	return added, err
+}
+
+func (n *OrganizationsClient) RemoveMember(ctx context.Context, id, membershipUUID string) (bool, error) {
+	var removed bool
+	path := "/admv1/organizations/" + url.PathEscape(id) + "/members/" + url.PathEscape(membershipUUID)
+	err := n.c.Do(ctx, http.MethodDelete, path, nil, nil, &removed, true)
+	return removed, err
+}
+
+// MergeOrganizationRequest 是 POST /admv1/organizations/merge 的请求体（server MergeReq）。
+type MergeOrganizationRequest struct {
+	// 目标组织 uuid（保留）。
+	TargetID string `json:"target_id"`
+	// 源组织 uuid（子树改挂目标后被软删）。
+	SourceID string `json:"source_id"`
+}
+
+// Merge 把源组织子树改挂到目标组织后软删源组织（成员关系不迁移）。
+func (n *OrganizationsClient) Merge(ctx context.Context, req *MergeOrganizationRequest) (bool, error) {
+	var merged bool
+	if err := n.c.Do(ctx, http.MethodPost, "/admv1/organizations/merge", nil, req, &merged, true); err != nil {
+		return false, err
+	}
+	return merged, nil
+}
+
+// Split 按名字在与原组织同层级克隆 N 个新组织（不迁成员/角色/子树）。
+func (n *OrganizationsClient) Split(ctx context.Context, id string, newNames []string) (*rest.PageResult[OrganizationResponse], error) {
+	var response rest.PageResult[OrganizationResponse]
+	path := "/admv1/organizations/" + url.PathEscape(id) + "/split"
+	if err := n.c.Do(ctx, http.MethodPost, path, nil, newNames, &response, true); err != nil {
+		return nil, err
+	}
+	return &response, nil
+}
+
+// MoveBefore 是同级排序契约钉子：服务端当前未实现，统一 501 not_implemented。
+func (n *OrganizationsClient) MoveBefore(ctx context.Context, id, targetID string) (bool, error) {
+	var moved bool
+	path := "/admv1/organizations/" + url.PathEscape(id) + "/move-before"
+	err := n.c.Do(ctx, http.MethodPost, path, url.Values{"targetId": {targetID}}, nil, &moved, true)
+	return moved, err
 }

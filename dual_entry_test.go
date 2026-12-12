@@ -75,10 +75,10 @@ func TestDualEntrySurfaceShape(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// UserClient：认证门面 + 八个自助子客户端，方法仅 Tokens（无原始调用出口）。
+	// UserClient：认证门面 + 九个自助子客户端，方法仅 Tokens（无原始调用出口）。
 	assertNameSet(t, "UserClient 字段", exportedFields(reflect.TypeOf(*u)),
 		[]string{"Authentication", "Overview", "Sessions", "Profile", "Context",
-			"Applications", "AppGroups", "ApiKeys", "Security"})
+			"Applications", "AppGroups", "ApiKeys", "Security", "AccessRequests"})
 	if got := reflect.TypeOf(u).NumMethod(); got != 1 {
 		t.Fatalf("UserClient 导出方法数 = %d，want 1（Tokens）", got)
 	}
@@ -126,9 +126,9 @@ func newStub(t *testing.T, handler func(r *http.Request) (int, string)) (*httpte
 		bu, bp, _ := r.BasicAuth()
 		*recs = append(*recs, captured{
 			method: r.Method, path: r.URL.Path,
-			authz: r.Header.Get("Authorization"),
-			tenantID: r.Header.Get("X-Tenant-Id"),
-			late: r.Header.Get("X-Late"),
+			authz:     r.Header.Get("Authorization"),
+			tenantID:  r.Header.Get("X-Tenant-Id"),
+			late:      r.Header.Get("X-Late"),
 			basicUser: bu, basicPass: bp, body: body,
 		})
 		status, out := handler(r)
