@@ -16,7 +16,7 @@ go get github.com/uiam-net/uiam-sdk-go
 | 包 | API 面 | 调用者 | 能力 |
 |---|---|---|---|
 | `rest/` | — | （基础层） | 统一请求管线 `Client.Do`、标准错误模型 `APIError`/`TransportError`、分页信封 `PageResult[T]`、列表标准参数 `PageQuery`、RSQL Filter DSL、`TokenStorage` |
-| `authentication/` | `/v1` 认证 | 未登录用户 | 密码登录（MFA/租户/空间 pending 门）、刷新、登出、OIDC `client_credentials` 机器令牌、JWKS 本地 RS256 验签、验证码、扫码 / 魔法链接 / Passkey / 社交连接器、自助注册、找回密码、SPA 授权与同意、认证流程编排 |
+| `authentication/` | `/v1` 认证 | 未登录用户 | 密码登录（MFA/租户/空间 pending 门）、刷新、登出、OIDC 发现与 S256 URL 构造、公开/机密客户端授权码换发、机器令牌、刷新/内省/吊销、userinfo 和 JWKS、本地 RS256 验签、验证码、扫码 / 魔法链接 / Passkey / 社交连接器、自助注册、公开空间、找回密码、SPA 授权与同意、认证流程编排 |
 | `account/` | `/v1/user` | 已登录用户 | 个人概览/资源/权限树、在线会话管理、资料与 MFA 因子（TOTP/SMS/备份码）、租户/空间上下文切换、可见应用与 SSO launch、应用分组、个人 API Key（铸造/内省/吊销）、登录历史 |
 | `management/` | `/admv1` | 管理员 | 组织/用户（批导、重置密码、停启用）/空间/角色/权限目录同步、应用全生命周期与模板、多模型权限（ABAC/ACL/authz 决策）、成员风险画像与离职信号、AI 治理洞察（摘要/NL 查询/解释）、访问申请审批、身份源与桥接、webhook、RFC 7591 注册令牌 |
 | `platform/` | `/sysv1` | 平台运维 | 系统初始化与状态、租户开通编排（provision / bind-admin） |

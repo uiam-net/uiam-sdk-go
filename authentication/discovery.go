@@ -5,6 +5,7 @@ import (
 
 	"context"
 	"net/http"
+	"net/url"
 )
 
 // ---- 公开发现 DTO（服务端 TenantDiscoveryController，前缀 /api/public；
@@ -41,6 +42,25 @@ func (n *DiscoveryClient) TenantDiscovery(ctx context.Context, identifier string
 	var resp TenantDiscoveryResponse
 	body := map[string]string{"identifier": identifier}
 	if err := n.c.Do(ctx, http.MethodPost, "/api/public/tenant-discovery", nil, body, &resp, false); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// PublicSpaceResponse describes a space available to an unauthenticated client.
+type PublicSpaceResponse struct {
+	ID          string  `json:"id"`
+	Code        string  `json:"code"`
+	Name        string  `json:"name"`
+	Description *string `json:"description,omitempty"`
+	Mode        string  `json:"mode"`
+	Status      int     `json:"status"`
+}
+
+// PublicSpace returns public metadata for a space identified by UUID.
+func (n *DiscoveryClient) PublicSpace(ctx context.Context, id string) (*PublicSpaceResponse, error) {
+	var resp PublicSpaceResponse
+	if err := n.c.Do(ctx, http.MethodGet, "/v1/public/spaces/"+url.PathEscape(id), nil, nil, &resp, false); err != nil {
 		return nil, err
 	}
 	return &resp, nil

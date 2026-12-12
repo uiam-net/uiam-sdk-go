@@ -78,7 +78,7 @@ func (c *Client) DoWithHeaders(ctx context.Context, method, path string, query u
 		}
 		payload = bytes.NewReader(raw)
 	}
-	u := c.baseURL + path
+	u := c.endpoint(path)
 	if len(query) > 0 {
 		u += "?" + query.Encode()
 	}
@@ -134,7 +134,14 @@ func (c *Client) DoWithHeaders(ctx context.Context, method, path string, query u
 // 与 Do 同管线。
 func (c *Client) DoForm(ctx context.Context, path string, form url.Values,
 	basicUser, basicPassword string, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+path,
+	return c.DoFormWithHeaders(ctx, path, form, basicUser, basicPassword, nil, out)
+}
+
+// DoFormWithHeaders is DoForm with request-specific headers, such as the tenant
+// selection header required by the UIAM password grant.
+func (c *Client) DoFormWithHeaders(ctx context.Context, path string, form url.Values,
+	basicUser, basicPassword string, extraHeaders map[string]string, out any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint(path),
 		strings.NewReader(form.Encode()))
 	if err != nil {
 		return &TransportError{Op: "build request", Err: err}
@@ -143,6 +150,11 @@ func (c *Client) DoForm(ctx context.Context, path string, form url.Values,
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	for k, v := range c.headers {
 		req.Header.Set(k, v)
+	}
+	for k, v := range extraHeaders {
+		if v != "" {
+			req.Header.Set(k, v)
+		}
 	}
 	if basicUser != "" || basicPassword != "" {
 		req.SetBasicAuth(basicUser, basicPassword)
@@ -169,4 +181,11 @@ func (c *Client) DoForm(ctx context.Context, path string, form url.Values,
 		return &TransportError{Op: "decode response", Err: err}
 	}
 	return nil
+}
+
+func (c *Client) endpoint(path string) string {
+	if strings.HasPrefix(path, "https://") || strings.HasPrefix(path, "http://") {
+		return path
+	}
+	return c.baseURL + path
 }

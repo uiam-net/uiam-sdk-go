@@ -3,7 +3,9 @@ package authentication
 import (
 	"github.com/uiam-net/uiam-sdk-go/rest"
 
+	"bytes"
 	"context"
+	"encoding/json"
 	"net/url"
 )
 
@@ -17,6 +19,38 @@ type OIDCTokenResponse struct {
 	ExpiresIn    int64  `json:"expires_in"`
 	RefreshToken string `json:"refresh_token,omitempty"`
 	Scope        string `json:"scope,omitempty"`
+	IDToken      string `json:"id_token,omitempty"`
+}
+
+// UnmarshalJSON also accepts the token object emitted by older UIAM password grants.
+func (r *OIDCTokenResponse) UnmarshalJSON(data []byte) error {
+	type tokenResponse OIDCTokenResponse
+	var wire struct {
+		*tokenResponse
+		IDToken json.RawMessage `json:"id_token"`
+	}
+	wire.tokenResponse = (*tokenResponse)(r)
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	if bytes.HasPrefix(bytes.TrimSpace(wire.IDToken), []byte("{")) {
+		var old struct {
+			TokenValue          string `json:"tokenValue"`
+			SnakeCaseTokenValue string `json:"token_value"`
+		}
+		if err := json.Unmarshal(wire.IDToken, &old); err != nil {
+			return err
+		}
+		r.IDToken = old.TokenValue
+		if r.IDToken == "" {
+			r.IDToken = old.SnakeCaseTokenValue
+		}
+		return nil
+	}
+	if len(wire.IDToken) == 0 {
+		return nil
+	}
+	return json.Unmarshal(wire.IDToken, &r.IDToken)
 }
 
 // ClientCredentialsRequest 是 client_credentials grant（M2M 机器令牌）：
@@ -32,9 +66,7 @@ type ClientCredentialsRequest struct {
 	Scope string
 }
 
-// OIDCClient OIDC 令牌端点（服务端 /oidc/token）。与 uiam-sdk-typescript
-// OidcNamespace.token() 平级；覆盖 client_credentials（M2M 机器令牌）与
-// authorization_code（OAuth2.1 授权码换发，PKCE）两个 grant。
+// OIDCClient provides OIDC discovery, token lifecycle and userinfo.
 // 令牌不写 TokenStorage——机器令牌与会话令牌混存会污染用户态上下文。
 type OIDCClient struct {
 	c *rest.Client
@@ -80,17 +112,9 @@ type AuthorizationCodeRequest struct {
 // 与 ClientCredentials 同端点同响应 wire（OIDCTokenResponse，授权码流含
 // refresh_token）；令牌不写 TokenStorage，由调用方显式装入目标实例。
 func (n *OIDCClient) AuthorizationCode(ctx context.Context, req *AuthorizationCodeRequest) (*OIDCTokenResponse, error) {
-	form := url.Values{
-		"grant_type":   {"authorization_code"},
-		"code":         {req.Code},
-		"redirect_uri": {req.RedirectURI},
-	}
-	if req.CodeVerifier != "" {
-		form.Set("code_verifier", req.CodeVerifier)
-	}
-	var resp OIDCTokenResponse
-	if err := n.c.DoForm(ctx, "/oidc/token", form, req.ClientID, req.ClientSecret, &resp); err != nil {
-		return nil, err
-	}
-	return &resp, nil
+	return n.Token(ctx, &OIDCTokenRequest{
+		GrantType: "authorization_code",
+		ClientID:  req.ClientID, ClientSecret: req.ClientSecret,
+		Code: req.Code, RedirectURI: req.RedirectURI, CodeVerifier: req.CodeVerifier,
+	})
 }
