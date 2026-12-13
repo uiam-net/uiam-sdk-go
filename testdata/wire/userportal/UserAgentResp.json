@@ -1,0 +1,7 @@
+{
+  "agent_uuid" : "agentUuid",
+  "name" : "name",
+  "membership_uuid" : "membershipUuid",
+  "autonomy_level" : "autonomyLevel",
+  "hosting_mode" : "hostingMode"
+}

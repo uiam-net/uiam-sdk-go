@@ -58,6 +58,18 @@ func TestFixtureUserSessionResp(t *testing.T) {
 	}
 }
 
+func TestFixtureUserAgentResp(t *testing.T) {
+	const path = "../testdata/wire/userportal/UserAgentResp.json"
+	var resp UserAgentResponse
+	wiretest.UnmarshalStrict(t, path, &resp)
+	wiretest.AssertRoundTripKeys(t, path, resp)
+	if resp.AgentUUID != "agentUuid" || resp.Name != "name" ||
+		resp.MembershipUUID != "membershipUuid" || resp.AutonomyLevel != "autonomyLevel" ||
+		resp.HostingMode != "hostingMode" {
+		t.Errorf("user agent drifted: %+v", resp)
+	}
+}
+
 func TestFixtureApiKeyIntrospectResp(t *testing.T) {
 	const path = "../testdata/wire/apikey/ApiKeyIntrospectResp.json"
 	var resp ApiKeyIntrospectResponse
