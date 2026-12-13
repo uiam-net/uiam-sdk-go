@@ -16,6 +16,7 @@
       "version" : "version"
     },
     "application_id" : "applicationId",
+    "hosting_mode" : "hostingMode",
     "owner" : {
       "team" : {
         "uuid" : "uuid",

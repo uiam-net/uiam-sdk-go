@@ -56,6 +56,7 @@ type AgentResponse struct {
 	AIC                         *AgentAicRef      `json:"aic,omitempty"`
 	Template                    *AgentTemplateRef `json:"template,omitempty"`
 	ApplicationID               string            `json:"application_id,omitempty"`
+	HostingMode                 string            `json:"hosting_mode,omitempty"`
 	Owner                       *AgentOwnerRef    `json:"owner,omitempty"`
 	AllowDelegation             bool              `json:"allow_delegation"`
 	MaxDelegationDepth          int               `json:"max_delegation_depth"`

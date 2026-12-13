@@ -26,17 +26,34 @@ type MemberRef struct {
 }
 
 // AccessRequestResponse 是访问申请（fixtures admin/AccessRequestResp.json；
-// status = PENDING/APPROVED/REJECTED/CANCELLED）。
+// status = PENDING/APPROVED/REJECTED/CANCELLED）。target_* 携带 JIT 目标侧
+// 信息：target_subject_type（USER/AGENT）、target_membership_uuid（null 表示
+// 与 requester 相同）、target_member 获权成员快照；expires_at/revoked_at 为
+// JIT 临时授权生命周期（expires_at null 表示永久）。
 type AccessRequestResponse struct {
-	UUID          string     `json:"uuid"`
-	Status        string     `json:"status"`
-	Role          *RoleRef   `json:"role"`
-	Requester     *MemberRef `json:"requester"`
-	Justification string     `json:"justification"`
-	Approver      *MemberRef `json:"approver"`
-	DecisionNote  string     `json:"decision_note"`
-	DecidedAt     string     `json:"decided_at"`
-	CreatedAt     string     `json:"created_at"`
+	UUID                 string           `json:"uuid"`
+	Status               string           `json:"status"`
+	Role                 *RoleRef         `json:"role"`
+	Requester            *MemberRef       `json:"requester"`
+	Justification        string           `json:"justification"`
+	Approver             *MemberRef       `json:"approver"`
+	DecisionNote         string           `json:"decision_note"`
+	DecidedAt            string           `json:"decided_at"`
+	CreatedAt            string           `json:"created_at"`
+	TargetSubjectType    string           `json:"target_subject_type"`
+	TargetMembershipUUID string           `json:"target_membership_uuid"`
+	TargetMember         *TargetMemberRef `json:"target_member"`
+	ExpiresAt            string           `json:"expires_at"`
+	RevokedAt            string           `json:"revoked_at"`
+}
+
+// TargetMemberRef 是获权成员快照（W4：申请时点展示性冗余，主体人/数字员工
+// 共用；旧数据快照列未采集时仅 uuid 兜底——四字段均可空，omitempty 跟随）。
+type TargetMemberRef struct {
+	UUID        string `json:"uuid,omitempty"`
+	Username    string `json:"username,omitempty"`
+	DisplayName string `json:"display_name,omitempty"`
+	DeptName    string `json:"dept_name,omitempty"`
 }
 
 // AccessRequestDecisionRequest 是 approve/reject 的请求体（decisionNote 可空）。

@@ -345,16 +345,25 @@ func TestFixturePermissionUsageResp(t *testing.T) {
 }
 
 func TestFixtureAccessRequestResp(t *testing.T) {
+	const path = "../testdata/wire/admin/AccessRequestResp.json"
 	var resp AccessRequestResponse
-	adminFixture(t, "../testdata/wire/admin/AccessRequestResp.json", &resp)
+	wiretest.UnmarshalStrict(t, path, &resp)
+	wiretest.AssertRoundTripKeys(t, path, resp)
 	if resp.UUID != "uuid" || resp.Status != "status" || resp.Justification != "justification" ||
-		resp.DecisionNote != "decisionNote" || resp.DecidedAt == "" {
+		resp.DecisionNote != "decisionNote" || resp.DecidedAt == "" ||
+		resp.TargetSubjectType != "targetSubjectType" || resp.TargetMembershipUUID != "targetMembershipUuid" ||
+		resp.ExpiresAt == "" || resp.RevokedAt == "" {
 		t.Errorf("access request drifted: %+v", resp)
 	}
 	if resp.Role == nil || resp.Role.Code != "code" ||
 		resp.Requester == nil || resp.Requester.Username != "username" ||
 		resp.Approver == nil || resp.Approver.Username != "username" {
 		t.Errorf("access request refs drifted: %+v", resp)
+	}
+	tm := resp.TargetMember
+	if tm == nil || tm.UUID != "uuid" || tm.Username != "username" ||
+		tm.DisplayName != "displayName" || tm.DeptName != "deptName" {
+		t.Errorf("access request target member drifted: %+v", resp.TargetMember)
 	}
 }
 
