@@ -28,6 +28,8 @@ type Config struct {
 	Issuer, Origin, ClientID, ClientSecret string
 	// CacheTTL bounds successful introspection reuse. Zero checks every request.
 	CacheTTL time.Duration
+	// Zero uses the maximum (8h absolute, 30m idle).
+	AbsoluteTTL, IdleTTL time.Duration
 	// Transport optionally supplies a custom TLS trust configuration.
 	Transport http.RoundTripper
 }
@@ -43,11 +45,13 @@ type identity struct {
 }
 
 type session struct {
-	user            identity
-	access, idToken string
-	expires         time.Time
-	check           sync.Mutex
-	validUntil      time.Time
+	user                     identity
+	access, idToken, refresh string
+	accessExpiry             time.Time
+	idleUntil                time.Time // protected by handler.mu
+	expires                  time.Time
+	check                    sync.Mutex
+	validUntil               time.Time
 }
 
 type handler struct {
@@ -72,6 +76,15 @@ func https(raw string) bool {
 func New(ctx context.Context, c Config) (http.Handler, error) {
 	if !https(c.Issuer) || !https(c.Origin) || strings.ContainsAny(strings.TrimPrefix(c.Origin, "https://"), "/?#") || c.ClientID == "" || c.ClientSecret == "" || c.CacheTTL < 0 || c.CacheTTL > 30*time.Second {
 		return nil, errors.New("nginxauth: require HTTPS issuer and site origin (no trailing slash), confidential client and cache TTL within 0–30s")
+	}
+	if c.AbsoluteTTL == 0 {
+		c.AbsoluteTTL = 8 * time.Hour
+	}
+	if c.IdleTTL == 0 {
+		c.IdleTTL = 30 * time.Minute
+	}
+	if c.AbsoluteTTL < time.Second || c.AbsoluteTTL > 8*time.Hour || c.IdleTTL < time.Second || c.IdleTTL > 30*time.Minute {
+		return nil, errors.New("nginxauth: absolute TTL must be 1s–8h and idle TTL 1s–30m")
 	}
 	client := &http.Client{Transport: c.Transport, Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	oidc := authentication.NewOIDCClient(rest.New(rest.Config{BaseURL: c.Issuer, HTTPClient: client}))
@@ -120,7 +133,7 @@ func (h *handler) sweep(now time.Time) {
 		}
 	}
 	for k, s := range h.sessions {
-		if !now.Before(s.expires) {
+		if s.expired(now) {
 			delete(h.sessions, k)
 		}
 	}
@@ -215,8 +228,12 @@ func (h *handler) callback(w http.ResponseWriter, r *http.Request) {
 	user := identity{}
 	user.Subject, _ = claims["sub"].(string)
 	user.Name, _ = claims["name"].(string)
-	lifetime := min(tokens.ExpiresIn, 28800)
-	s := &session{user: user, access: tokens.AccessToken, idToken: tokens.IDToken, expires: now.Add(time.Duration(lifetime) * time.Second)}
+	lifetime := int64(h.cfg.AbsoluteTTL / time.Second)
+	if tokens.RefreshToken == "" {
+		lifetime = min(lifetime, tokens.ExpiresIn)
+	}
+	s := &session{user: user, idToken: tokens.IDToken, expires: now.Add(time.Duration(lifetime) * time.Second), idleUntil: now.Add(h.cfg.IdleTTL)}
+	s.update(tokens, now)
 	if status := h.validate(r.Context(), s); status != 200 {
 		w.WriteHeader(status)
 		return
@@ -230,12 +247,47 @@ func (h *handler) callback(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, h.cfg.Origin+f.target, 303)
 }
 
+func (s *session) expired(now time.Time) bool {
+	return !now.Before(s.expires) || !now.Before(s.idleUntil)
+}
+
+func (s *session) update(tokens *authentication.OIDCTokenResponse, now time.Time) {
+	s.access = tokens.AccessToken
+	s.accessExpiry = now.Add(time.Duration(min(tokens.ExpiresIn, 28800)) * time.Second)
+	if tokens.RefreshToken != "" {
+		s.refresh = tokens.RefreshToken
+	}
+	s.validUntil = time.Time{}
+}
+
+// Caller serializes refresh and validation for the entire session. Never
+// retry a possibly consumed refresh token after a failed exchange.
 func (h *handler) validate(ctx context.Context, s *session) int {
-	s.check.Lock()
-	defer s.check.Unlock()
 	now := time.Now()
-	if !now.Before(s.expires) {
+	if s.expired(now) {
 		return 401
+	}
+	if !now.Before(s.accessExpiry) {
+		if s.refresh == "" {
+			return 401
+		}
+		tokens, err := h.oidc.Token(context.WithoutCancel(ctx), &authentication.OIDCTokenRequest{
+			GrantType: "refresh_token", Endpoint: h.token, ClientID: h.cfg.ClientID, ClientSecret: h.cfg.ClientSecret, RefreshToken: s.refresh,
+		})
+		if err != nil || tokens.AccessToken == "" || tokens.ExpiresIn <= 0 {
+			return 401
+		}
+		if tokens.IDToken != "" {
+			c, ok := h.claims(ctx, tokens.IDToken)
+			exp, _ := c["exp"].(float64)
+			if !ok || c["sub"] != s.user.Subject || exp <= float64(time.Now().Unix()) {
+				return 401
+			}
+			h.mu.Lock()
+			s.idToken = tokens.IDToken
+			h.mu.Unlock()
+		}
+		s.update(tokens, now)
 	}
 	if now.Before(s.validUntil) {
 		return 200
@@ -256,9 +308,12 @@ func (h *handler) validate(ctx context.Context, s *session) int {
 		if !time.Now().Before(end) {
 			return 401
 		}
-		if end.Before(until) {
-			until = end
+		if end.Before(s.accessExpiry) {
+			s.accessExpiry = end
 		}
+	}
+	if !time.Now().Before(s.accessExpiry) {
+		return 401
 	}
 	s.validUntil = until
 	return 200
@@ -273,11 +328,24 @@ func (h *handler) status(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(401)
 		return
 	}
+	s.check.Lock()
+	defer s.check.Unlock()
+	h.mu.Lock()
+	current := h.sessions[sid] == s
+	h.mu.Unlock()
+	if !current {
+		w.WriteHeader(401)
+		return
+	}
 	status := h.validate(r.Context(), s)
 	// A concurrent logout wins even if introspection was in flight.
 	h.mu.Lock()
-	if h.sessions[sid] != s || !time.Now().Before(s.expires) {
+	now := time.Now()
+	if h.sessions[sid] != s || s.expired(now) {
 		status = 401
+	}
+	if status == 200 && r.Header.Get("X-UIAM-Activity") == "1" {
+		s.idleUntil = now.Add(h.cfg.IdleTTL)
 	}
 	if status == 401 {
 		delete(h.sessions, sid)
@@ -299,6 +367,10 @@ func (h *handler) logout(w http.ResponseWriter, r *http.Request) {
 	sid := cookie(r, sessionCookie)
 	h.mu.Lock()
 	s := h.sessions[sid]
+	var hint string
+	if s != nil {
+		hint = s.idToken
+	}
 	delete(h.sessions, sid)
 	delete(h.flows, cookie(r, flowCookie))
 	h.mu.Unlock()
@@ -310,7 +382,7 @@ func (h *handler) logout(w http.ResponseWriter, r *http.Request) {
 	}
 	u, _ := url.Parse(h.endSession)
 	q := u.Query()
-	q.Set("id_token_hint", s.idToken)
+	q.Set("id_token_hint", hint)
 	u.RawQuery = q.Encode()
 	http.Redirect(w, r, u.String(), 303)
 }
