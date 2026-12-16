@@ -25,16 +25,18 @@ type OIDCTokenRequest struct {
 	RedirectURI     string `json:"redirect_uri,omitempty"`
 	CodeVerifier    string `json:"code_verifier,omitempty"`
 	RefreshToken    string `json:"refresh_token,omitempty"`
-	Username        string `json:"username,omitempty"`
-	Password        string `json:"password,omitempty"`
-	TenantCode      string `json:"tenant_code,omitempty"`
-	Scope           string `json:"scope,omitempty"`
+	// Deprecated: The password grant is retired. Use authorization_code with PKCE (S256).
+	Username string `json:"username,omitempty"`
+	// Deprecated: The password grant is retired. Use authorization_code with PKCE (S256).
+	Password string `json:"password,omitempty"`
+	// Deprecated: The password grant is retired. Use authorization_code with PKCE (S256).
+	TenantCode string `json:"tenant_code,omitempty"`
+	Scope      string `json:"scope,omitempty"`
 }
 
 // Token exchanges a grant for tokens without replacing the caller's session.
 func (n *OIDCClient) Token(ctx context.Context, req *OIDCTokenRequest) (*OIDCTokenResponse, error) {
 	form := url.Values{"grant_type": {req.GrantType}}
-	headers := map[string]string{}
 	switch req.GrantType {
 	case "authorization_code":
 		form.Set("code", req.Code)
@@ -44,10 +46,7 @@ func (n *OIDCClient) Token(ctx context.Context, req *OIDCTokenRequest) (*OIDCTok
 		form.Set("refresh_token", req.RefreshToken)
 		setIfPresent(form, "scope", req.Scope)
 	case "password":
-		form.Set("username", req.Username)
-		form.Set("password", req.Password)
-		setIfPresent(form, "scope", req.Scope)
-		headers["X-Tenant-Code"] = req.TenantCode
+		return nil, fmt.Errorf("uiam: OAuth password grant retired. Use authorization_code with PKCE (S256)")
 	case "client_credentials":
 		setIfPresent(form, "scope", req.Scope)
 	default:
@@ -59,7 +58,7 @@ func (n *OIDCClient) Token(ctx context.Context, req *OIDCTokenRequest) (*OIDCTok
 		endpoint = "/oidc/token"
 	}
 	var resp OIDCTokenResponse
-	if err := n.c.DoFormWithHeaders(ctx, endpoint, form, basicUser, basicPassword, headers, &resp); err != nil {
+	if err := n.c.DoForm(ctx, endpoint, form, basicUser, basicPassword, &resp); err != nil {
 		return nil, err
 	}
 	return &resp, nil

@@ -137,8 +137,7 @@ func (c *Client) DoForm(ctx context.Context, path string, form url.Values,
 	return c.DoFormWithHeaders(ctx, path, form, basicUser, basicPassword, nil, out)
 }
 
-// DoFormWithHeaders is DoForm with request-specific headers, such as the tenant
-// selection header required by the UIAM password grant.
+// DoFormWithHeaders is DoForm with request-specific headers.
 func (c *Client) DoFormWithHeaders(ctx context.Context, path string, form url.Values,
 	basicUser, basicPassword string, extraHeaders map[string]string, out any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint(path),

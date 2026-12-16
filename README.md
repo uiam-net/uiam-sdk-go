@@ -37,6 +37,8 @@ go get github.com/uiam-net/uiam-sdk-go
 
 ## 快速上手
 
+OAuth 密码授权已停用。`OIDC.Token` 对 `GrantType: "password"` 直接返回错误，不发送网络请求。请改用托管登录和带 PKCE（S256）的授权码流程。原有 UIAM 账户密码登录不受影响。
+
 ```go
 import (
     uiam "github.com/uiam-net/uiam-sdk-go"

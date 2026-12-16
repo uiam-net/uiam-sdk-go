@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/uiam-net/uiam-sdk-go/rest"
@@ -162,5 +163,22 @@ func TestOIDCAuthorizationCode(t *testing.T) {
 	}
 	if access, _ := c.Tokens().Get(); access != "user-session-token" {
 		t.Fatalf("exchanged token leaked into TokenStorage: %q", access)
+	}
+}
+
+func TestOIDCRejectsPasswordGrantBeforeTransport(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("password grant reached the HTTP server")
+	}))
+	t.Cleanup(srv.Close)
+	c, err := uiam.New(uiam.Config{BaseURL: srv.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := NewAuthenticationClient(c.Client).OIDC.Token(context.Background(), &OIDCTokenRequest{
+		GrantType: "password", Username: "alice", Password: "pw", TenantCode: "acme",
+	})
+	if resp != nil || err == nil || !strings.Contains(err.Error(), "authorization_code with PKCE") {
+		t.Fatalf("expected local password grant rejection with migration guidance, got %v", err)
 	}
 }
