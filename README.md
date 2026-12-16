@@ -9,6 +9,8 @@ snake_case 契约，并由 wire fixtures 钉形测试防漂移（见下文「契
 go get github.com/uiam-net/uiam-sdk-go
 ```
 
+使用 Nginx 托管敏感 HTML 或附件时，参见 [auth_request 接入示例](examples/nginx/README.md)。
+
 ## 包结构
 
 目录即服务端 API 能力面——每个域包对应 UIAM 的一组 API 与一类调用者：
