@@ -97,3 +97,20 @@ func TestFixtureReceiptResp(t *testing.T) {
 		t.Errorf("receipt drifted: %+v", resp)
 	}
 }
+
+func TestFixtureInstallationOperatorResp(t *testing.T) {
+	const path = "../testdata/wire/installation/InstallationOperatorResp.json"
+	var resp InstallationOperatorResponse
+	wiretest.UnmarshalStrict(t, path, &resp)
+	wiretest.AssertRoundTripKeys(t, path, resp)
+	if resp.UUID != "uuid" || resp.CreatedAt != "createdAt" {
+		t.Errorf("installation operator drifted: %+v", resp)
+	}
+	if resp.Installation.UUID != "uuid" || resp.Installation.Status == nil || *resp.Installation.Status != "status" ||
+		resp.Installation.Version == nil || *resp.Installation.Version != 1 {
+		t.Errorf("installation operator installation ref drifted: %+v", resp.Installation)
+	}
+	if resp.Operator.UUID != "uuid" || resp.Operator.Username == nil || *resp.Operator.Username != "username" {
+		t.Errorf("installation operator operator ref drifted: %+v", resp.Operator)
+	}
+}

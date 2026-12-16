@@ -1,0 +1,13 @@
+{
+  "uuid" : "uuid",
+  "installation" : {
+    "uuid" : "uuid",
+    "status" : "status",
+    "version" : 1
+  },
+  "operator" : {
+    "uuid" : "uuid",
+    "username" : "username"
+  },
+  "created_at" : "createdAt"
+}

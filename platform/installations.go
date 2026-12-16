@@ -1,5 +1,13 @@
 package platform
 
+import (
+	"context"
+	"net/http"
+	"net/url"
+
+	"github.com/uiam-net/uiam-sdk-go/rest"
+)
+
 // ---- 应用接入安装域 DTO（wire snake_case；对齐 fixtures installation/*.json）----
 //
 // 逐字段镜像 uiam-sdk-ts src/platform/installations.ts（它镜像 server
@@ -128,4 +136,66 @@ type InstallationCredentialRotationResponse struct {
 type ReceiptResponse struct {
 	Installation InstallationResponse `json:"installation"`
 	Operation    OperationResponse    `json:"operation"`
+}
+
+// ---- 安装操作者范围绑定（R05，2026-12-16）----
+
+// OperatorRefRequest 是操作者 Ref（服务端 InstallationOperatorBindReq.OperatorRef；
+// 写入只需 uuid）。
+type OperatorRefRequest struct {
+	UUID string `json:"uuid"`
+}
+
+// InstallationOperatorBindRequest 是安装操作者绑定 Req（服务端
+// InstallationOperatorBindReq，POST
+// /sysv1/tenants/{tenantUuid}/installations/{installationUuid}/operators）。
+// User.UUID 为操作者的成员关系（membership）UUID——操作者必须是平台（system）
+// 空间成员。绑定按 (installation, operator) 自然键幂等：重复绑定返回现状（200），
+// 无需 Idempotency-Key。
+type InstallationOperatorBindRequest struct {
+	User OperatorRefRequest `json:"user"`
+}
+
+// InstallationOperatorResponse 是安装操作者绑定 Resp（fixtures
+// installation/InstallationOperatorResp.json；operator.uuid 为操作者的成员关系
+// UUID，system 空间成员、平台身份）。绑定后该操作者仅可管理该安装（详情/变更/恢复/
+// 凭据轮换）；未绑定 403 forbidden，平台专员 system_admin/tenant_provisioner 旁路。
+type InstallationOperatorResponse struct {
+	UUID         string                  `json:"uuid"`
+	Installation InstallationRefResponse `json:"installation"` // 绑定时刻的安装状态快照
+	Operator     MembershipRefResponse   `json:"operator"`     // system 空间成员，平台身份
+	CreatedAt    string                  `json:"created_at"`
+}
+
+// InstallationsClient 企业安装（服务端 InstallationController，
+// /sysv1/tenants/{tenantUuid}/installations）。R05 安装操作者范围绑定：
+// 操作者必须是平台（system）空间成员；绑定后仅可管理该安装。
+type InstallationsClient struct {
+	c *rest.Client
+}
+
+// NewInstallationsClient 构造 InstallationsClient（由集成员挂到 Client）。
+func NewInstallationsClient(c *rest.Client) *InstallationsClient { return &InstallationsClient{c: c} }
+
+// BindOperator POST /sysv1/tenants/{tenantUuid}/installations/{installationUuid}/operators
+// （绑定限界操作者；自然键 (installation, operator) 幂等：201 新建 / 200 重放现状，
+// 无需 Idempotency-Key）。
+func (n *InstallationsClient) BindOperator(ctx context.Context, tenantUUID, installationUUID string, req *InstallationOperatorBindRequest) (*InstallationOperatorResponse, error) {
+	var resp InstallationOperatorResponse
+	path := "/sysv1/tenants/" + url.PathEscape(tenantUUID) + "/installations/" + url.PathEscape(installationUUID) + "/operators"
+	if err := n.c.Do(ctx, http.MethodPost, path, nil, req, &resp, true); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// ListOperators GET /sysv1/tenants/{tenantUuid}/installations/{installationUuid}/operators
+// （安装的操作者绑定列表，裸数组）。
+func (n *InstallationsClient) ListOperators(ctx context.Context, tenantUUID, installationUUID string) ([]InstallationOperatorResponse, error) {
+	var resp []InstallationOperatorResponse
+	path := "/sysv1/tenants/" + url.PathEscape(tenantUUID) + "/installations/" + url.PathEscape(installationUUID) + "/operators"
+	if err := n.c.Do(ctx, http.MethodGet, path, nil, nil, &resp, true); err != nil {
+		return nil, err
+	}
+	return resp, nil
 }

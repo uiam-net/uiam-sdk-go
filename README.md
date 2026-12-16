@@ -19,7 +19,7 @@ go get github.com/uiam-net/uiam-sdk-go
 | `authentication/` | `/v1` 认证 | 未登录用户 | 密码登录（MFA/租户/空间 pending 门）、刷新、登出、OIDC 发现与 S256 URL 构造、公开/机密客户端授权码换发、机器令牌、刷新/内省/吊销、userinfo 和 JWKS、本地 RS256 验签、验证码、扫码 / 魔法链接 / Passkey / 社交连接器、自助注册、公开空间、找回密码、SPA 授权与同意、认证流程编排 |
 | `account/` | `/v1/user` | 已登录用户 | 个人概览/资源/权限树、在线会话管理、资料与 MFA 因子（TOTP/SMS/备份码）、租户/空间上下文切换、可见应用与 SSO launch、应用分组、个人 API Key（铸造/内省/吊销）、登录历史 |
 | `management/` | `/admv1` | 管理员 | 组织/用户（批导、重置密码、停启用）/空间/角色/权限目录同步、应用全生命周期与模板、多模型权限（ABAC/ACL/authz 决策）、成员风险画像与离职信号、AI 治理洞察（摘要/NL 查询/解释）、访问申请审批、身份源与桥接、webhook、RFC 7591 注册令牌 |
-| `platform/` | `/sysv1` | 平台运维 | 系统初始化与状态、租户开通编排（provision / bind-admin） |
+| `platform/` | `/sysv1` | 平台运维 | 系统初始化与状态、租户开通编排（provision / bind-admin）、企业安装与操作者范围绑定（installations） |
 | `agent/` | Agent-first | AI Agent / 机器 | 统一策略决策（Envoy / MCP JSON-RPC）、Programmatic PDP、托管数字员工 broker、出站授权与 3LO、RAG 授权过滤、HITL 审批 + Mandate、Workload Identity 联邦、Ephemeral Sub-Agent 短令牌、UTIS 工具提供方 |
 
 根包 `uiam` 提供三个构造入口，按调用者身份选择——SDK 类型即能力发现，授权由服务端执行：
