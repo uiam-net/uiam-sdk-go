@@ -1,0 +1,10 @@
+{
+  "uuid" : "uuid",
+  "installation" : {
+    "uuid" : "uuid",
+    "status" : "status",
+    "version" : 1
+  },
+  "applied" : 1,
+  "created_at" : "createdAt"
+}

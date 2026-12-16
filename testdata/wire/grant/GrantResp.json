@@ -1,0 +1,26 @@
+{
+  "uuid" : "uuid",
+  "installation" : {
+    "uuid" : "uuid",
+    "status" : "status",
+    "version" : 1
+  },
+  "space" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "subject" : {
+    "type" : "type",
+    "uuid" : "uuid",
+    "include_descendants" : true,
+    "username" : "username"
+  },
+  "effect" : "effect",
+  "status" : "status",
+  "valid_from" : "validFrom",
+  "valid_until" : "validUntil",
+  "version" : 1,
+  "created_at" : "createdAt",
+  "updated_at" : "updatedAt"
+}

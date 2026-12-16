@@ -1,0 +1,42 @@
+{
+  "uuid" : "uuid",
+  "installation" : {
+    "uuid" : "uuid",
+    "status" : "status",
+    "version" : 1
+  },
+  "version" : 1,
+  "valid_until" : "validUntil",
+  "total" : 1,
+  "affected_count" : 1,
+  "duplicates" : [ {
+    "index" : 1,
+    "subject" : {
+      "type" : "type",
+      "uuid" : "uuid",
+      "include_descendants" : true,
+      "username" : "username"
+    },
+    "reason" : "reason"
+  } ],
+  "conflicts" : [ {
+    "index" : 1,
+    "subject" : {
+      "type" : "type",
+      "uuid" : "uuid",
+      "include_descendants" : true,
+      "username" : "username"
+    },
+    "reason" : "reason"
+  } ],
+  "rejected" : [ {
+    "index" : 1,
+    "subject" : {
+      "type" : "type",
+      "uuid" : "uuid",
+      "include_descendants" : true,
+      "username" : "username"
+    },
+    "reason" : "reason"
+  } ]
+}

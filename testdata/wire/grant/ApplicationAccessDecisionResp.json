@@ -1,0 +1,7 @@
+{
+  "allowed" : true,
+  "reason" : "reason",
+  "access_epoch" : 1,
+  "checked_at" : "checkedAt",
+  "valid_until" : "validUntil"
+}

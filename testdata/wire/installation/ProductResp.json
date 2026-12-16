@@ -1,0 +1,12 @@
+{
+  "uuid" : "uuid",
+  "code" : "code",
+  "name" : "name",
+  "audience" : "audience",
+  "status" : "status",
+  "capabilities" : [ "capabilities" ],
+  "redirect_uris" : [ "redirectUris" ],
+  "version" : 1,
+  "created_at" : "createdAt",
+  "updated_at" : "updatedAt"
+}

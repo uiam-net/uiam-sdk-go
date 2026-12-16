@@ -1,0 +1,33 @@
+{
+  "uuid" : "uuid",
+  "product" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "tenant" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "spaces" : [ {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  } ],
+  "status" : "status",
+  "version" : 1,
+  "access_epoch" : 1,
+  "initial_admin" : {
+    "uuid" : "uuid",
+    "username" : "username"
+  },
+  "initialized_at" : "initializedAt",
+  "operation" : {
+    "uuid" : "uuid",
+    "generation" : 1
+  },
+  "error_code" : "errorCode",
+  "created_at" : "createdAt",
+  "updated_at" : "updatedAt"
+}

@@ -1,0 +1,17 @@
+{
+  "uuid" : "uuid",
+  "installation" : {
+    "uuid" : "uuid",
+    "status" : "status",
+    "version" : 1
+  },
+  "generation" : 1,
+  "step" : "step",
+  "status" : "status",
+  "attempt" : 1,
+  "error_code" : "errorCode",
+  "next_retry_at" : "nextRetryAt",
+  "resumable" : true,
+  "created_at" : "createdAt",
+  "updated_at" : "updatedAt"
+}
