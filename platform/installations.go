@@ -138,6 +138,25 @@ type ReceiptResponse struct {
 	Operation    OperationResponse    `json:"operation"`
 }
 
+// InstallationClientCredentialResponse 是安装客户端凭据申请 Resp
+// （fixtures installation/InstallationClientCredentialResp.json，契约 §3.2，
+// POST /v1/installation-operations/{operationUuid}/client-credentials）：
+// 应用后端服务身份按操作代次申请本代已批准用途的客户端，新明文密钥只在
+// 201 受信响应一次性交付。自然键幂等：安装已有该用途客户端时（无论
+// Idempotency-Key 异同）返回 200 当前状态且 Secret 恒为 null——重复申请
+// 永不重发密钥；丢响应必须显式轮换（credential-rotations 端点）。
+type InstallationClientCredentialResponse struct {
+	UUID              string                  `json:"uuid"` // 安装客户端自身标识（authn_installation_clients.uuid）
+	Installation      InstallationRefResponse `json:"installation"`
+	Client            ClientRefResponse       `json:"client"`
+	ClientID          string                  `json:"client_id"` // OAuth client_id（背后应用的对外标识）
+	Purpose           string                  `json:"purpose"`   // login/directory/exchange（小写枚举）
+	CredentialVersion int64                   `json:"credential_version"`
+	Status            string                  `json:"status"` // active/revoked（小写枚举）
+	Secret            *string                 `json:"secret"` // 仅首次申请（201）返回，重放为 null
+	CreatedAt         string                  `json:"created_at"`
+}
+
 // ---- 安装操作者范围绑定（R05，2026-12-16）----
 
 // OperatorRefRequest 是操作者 Ref（服务端 InstallationOperatorBindReq.OperatorRef；

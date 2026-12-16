@@ -114,3 +114,18 @@ func TestFixtureInstallationOperatorResp(t *testing.T) {
 		t.Errorf("installation operator operator ref drifted: %+v", resp.Operator)
 	}
 }
+
+func TestFixtureInstallationClientCredentialResp(t *testing.T) {
+	const path = "../testdata/wire/installation/InstallationClientCredentialResp.json"
+	var resp InstallationClientCredentialResponse
+	wiretest.UnmarshalStrict(t, path, &resp)
+	wiretest.AssertRoundTripKeys(t, path, resp)
+	if resp.UUID != "uuid" || resp.ClientID != "clientId" || resp.Purpose != "purpose" ||
+		resp.CredentialVersion != 1 || resp.Status != "status" || resp.Secret == nil || *resp.Secret != "secret" {
+		t.Errorf("client credential drifted: %+v", resp)
+	}
+	if resp.Installation.UUID != "uuid" || resp.Client.UUID != "uuid" ||
+		resp.Client.Code == nil || *resp.Client.Code != "code" {
+		t.Errorf("client credential refs drifted: %+v", resp)
+	}
+}
