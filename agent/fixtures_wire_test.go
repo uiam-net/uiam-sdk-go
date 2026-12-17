@@ -1,6 +1,8 @@
 package agent_test
 
 import (
+	"bytes"
+	"encoding/json"
 	. "github.com/uiam-net/uiam-sdk-go/agent"
 	"github.com/uiam-net/uiam-sdk-go/internal/wiretest"
 
@@ -19,6 +21,13 @@ func TestFixtureProgrammaticDecisionReq(t *testing.T) {
 		req.Context.CallerApiKeyUUID != "callerApiKeyUuid" {
 		t.Errorf("programmatic decision context drifted: %+v", req.Context)
 	}
+}
+
+func TestFixtureOutboundAuthorizeReq(t *testing.T) {
+	const path = "../testdata/wire/agent/OutboundAuthorizeReq.json"
+	var req OutboundAuthorizeRequest
+	wiretest.UnmarshalStrict(t, path, &req)
+	wiretest.AssertRoundTripKeys(t, path, req)
 }
 
 func TestFixtureToolProviderResp(t *testing.T) {
@@ -127,5 +136,24 @@ func TestFixtureToolProviderToolResp(t *testing.T) {
 	if resp.UUID != "uuid" || resp.Name != "name" || resp.LocalName != "localName" ||
 		resp.RiskLevel != "riskLevel" || resp.SyncStatus != "syncStatus" || resp.Status != 1 {
 		t.Errorf("tool provider tool resp drifted: %+v", resp)
+	}
+}
+
+func TestManagedEmptyActionArgsRemainAnObject(t *testing.T) {
+	ctx := &ProgrammaticDecisionContext{ExecutionUUID: "execution"}
+	for _, req := range []any{
+		ProgrammaticDecisionRequest{Context: ctx, ActionArgs: map[string]any{}},
+		OutboundAuthorizeRequest{Context: ctx, ActionArgs: map[string]any{}},
+	} {
+		data, err := json.Marshal(req)
+		if err != nil || !bytes.Contains(data, []byte(`"action_args":{}`)) {
+			t.Fatalf("empty args lost: %s %v", data, err)
+		}
+	}
+	for _, req := range []any{ProgrammaticDecisionRequest{}, OutboundAuthorizeRequest{}} {
+		data, err := json.Marshal(req)
+		if err != nil || bytes.Contains(data, []byte(`"action_args"`)) {
+			t.Fatalf("legacy shape changed: %s %v", data, err)
+		}
 	}
 }

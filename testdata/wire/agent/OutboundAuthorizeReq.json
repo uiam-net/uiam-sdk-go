@@ -1,0 +1,33 @@
+{
+  "tool_name" : "toolName",
+  "provider_code" : "providerCode",
+  "agent_uuid" : "agentUuid",
+  "subject_membership_uuid" : "subjectMembershipUuid",
+  "required_scopes" : [ "requiredScopes" ],
+  "action_args" : {
+    "sample_key" : "sample_value"
+  },
+  "redirect_uri" : "redirectUri",
+  "biz_ref" : "bizRef",
+  "mandate_token" : "mandateToken",
+  "tool_risk_level" : "toolRiskLevel",
+  "tool_category" : "toolCategory",
+  "context" : {
+    "biz_ref" : "bizRef",
+    "call_id" : "callId",
+    "session_uuid" : "sessionUuid",
+    "delegation_mode" : "delegationMode",
+    "entry_channel" : "entryChannel",
+    "caller_client_id" : "callerClientId",
+    "client_trust_level" : "clientTrustLevel",
+    "interaction_mode" : "interactionMode",
+    "caller_jti" : "callerJti",
+    "caller_act_chain" : "callerActChain",
+    "caller_api_key_uuid" : "callerApiKeyUuid",
+    "execution_uuid" : "executionUuid",
+    "run_uuid" : "runUuid",
+    "trace_id" : "traceId"
+  },
+  "tool_uuid" : "toolUuid",
+  "tool_version" : 1
+}

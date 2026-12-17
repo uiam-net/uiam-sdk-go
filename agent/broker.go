@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/url"
 )
@@ -32,6 +33,7 @@ type UnifiedDecisionResponse struct {
 
 // ProgrammaticToolDescriptor Programmatic PDP 工具描述。
 type ProgrammaticToolDescriptor struct {
+	Version    int    `json:"version,omitempty"`
 	Name       string `json:"name"`
 	UUID       string `json:"uuid,omitempty"`
 	Category   string `json:"category,omitempty"`
@@ -49,6 +51,9 @@ type ProgrammaticResourceDescriptor struct {
 
 // ProgrammaticDecisionContext Programmatic PDP 调用上下文。
 type ProgrammaticDecisionContext struct {
+	ExecutionUUID    string `json:"execution_uuid,omitempty"`
+	RunUUID          string `json:"run_uuid,omitempty"`
+	TraceID          string `json:"trace_id,omitempty"`
 	BizRef           string `json:"biz_ref,omitempty"`
 	CallID           string `json:"call_id,omitempty"`
 	SessionUUID      string `json:"session_uuid,omitempty"`
@@ -72,6 +77,18 @@ type ProgrammaticDecisionRequest struct {
 	Resource              *ProgrammaticResourceDescriptor `json:"resource,omitempty"`
 	Context               *ProgrammaticDecisionContext    `json:"context,omitempty"`
 	MandateToken          string                          `json:"mandate_token,omitempty"`
+}
+
+// MarshalJSON 保留受管无参调用显式传入的空对象。Go 1.22 的 omitempty 会丢弃空 map。
+func (r ProgrammaticDecisionRequest) MarshalJSON() ([]byte, error) {
+	type wire ProgrammaticDecisionRequest
+	if r.Context != nil && r.Context.ExecutionUUID != "" && r.ActionArgs != nil && len(r.ActionArgs) == 0 {
+		return json.Marshal(struct {
+			wire
+			Args map[string]any `json:"action_args"`
+		}{wire(r), r.ActionArgs})
+	}
+	return json.Marshal(wire(r))
 }
 
 // ProgrammaticRemediation 机器可执行补救指引。

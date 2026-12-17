@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/url"
 )
@@ -100,6 +101,8 @@ type OutboundConsentPayload struct {
 
 // OutboundAuthorizeRequest 是 POST /v1/agents/outbound/authorize 的请求体。
 type OutboundAuthorizeRequest struct {
+	ToolUUID              string         `json:"tool_uuid,omitempty"`
+	ToolVersion           int            `json:"tool_version,omitempty"`
 	ToolName              string         `json:"tool_name"`
 	ProviderCode          string         `json:"provider_code,omitempty"`
 	AgentUUID             string         `json:"agent_uuid,omitempty"`
@@ -113,6 +116,18 @@ type OutboundAuthorizeRequest struct {
 	ToolCategory          string         `json:"tool_category,omitempty"`
 	// Context 与 POST /v1/authz/decisions 同构；未带 biz_ref 时服务端回落顶层 biz_ref。
 	Context *ProgrammaticDecisionContext `json:"context,omitempty"`
+}
+
+// MarshalJSON 保留受管无参调用显式传入的空对象。Go 1.22 的 omitempty 会丢弃空 map。
+func (r OutboundAuthorizeRequest) MarshalJSON() ([]byte, error) {
+	type wire OutboundAuthorizeRequest
+	if r.Context != nil && r.Context.ExecutionUUID != "" && r.ActionArgs != nil && len(r.ActionArgs) == 0 {
+		return json.Marshal(struct {
+			wire
+			Args map[string]any `json:"action_args"`
+		}{wire(r), r.ActionArgs})
+	}
+	return json.Marshal(wire(r))
 }
 
 // OutboundAuthorizeResponse 镜像 OutboundAuthorizeResp。

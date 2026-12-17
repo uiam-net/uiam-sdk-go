@@ -7,7 +7,8 @@
     "uuid" : "uuid",
     "category" : "category",
     "risk_level" : "riskLevel",
-    "target_host" : "targetHost"
+    "target_host" : "targetHost",
+    "version" : 1
   },
   "action_args" : {
     "sample_key" : "sample_value"
@@ -31,7 +32,10 @@
     "interaction_mode" : "interactionMode",
     "caller_jti" : "callerJti",
     "caller_act_chain" : "callerActChain",
-    "caller_api_key_uuid" : "callerApiKeyUuid"
+    "caller_api_key_uuid" : "callerApiKeyUuid",
+    "execution_uuid" : "executionUuid",
+    "run_uuid" : "runUuid",
+    "trace_id" : "traceId"
   },
   "mandate_token" : "mandateToken"
 }
