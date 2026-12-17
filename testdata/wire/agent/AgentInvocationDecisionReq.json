@@ -1,0 +1,11 @@
+{
+  "request_uuid" : "requestUuid",
+  "agent_uuid" : "agentUuid",
+  "execution_mode" : "executionMode",
+  "entry_channel" : "entryChannel",
+  "trace_id" : "traceId",
+  "subject_membership_uuid" : "subjectMembershipUuid",
+  "run_uuid" : "runUuid",
+  "session_uuid" : "sessionUuid",
+  "deadline" : "2026-01-01T00:00:00Z"
+}

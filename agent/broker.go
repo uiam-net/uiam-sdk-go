@@ -135,8 +135,66 @@ type BrokerAgentUpsertRequest struct {
 	MaxTokenTTLOverride *int           `json:"max_token_ttl_override,omitempty"`
 }
 
+type InvocationRoleRef struct {
+	UUID string `json:"uuid"`
+	Name string `json:"name"`
+}
+
+type InvocationClientRef struct {
+	ClientID string `json:"client_id"`
+	Name     string `json:"name"`
+}
+
+type AgentInvocationDecisionRequest struct {
+	RequestUUID           string `json:"request_uuid"`
+	AgentUUID             string `json:"agent_uuid"`
+	ExecutionMode         string `json:"execution_mode"`
+	EntryChannel          string `json:"entry_channel"`
+	TraceID               string `json:"trace_id"`
+	SubjectMembershipUUID string `json:"subject_membership_uuid,omitempty"`
+	RunUUID               string `json:"run_uuid,omitempty"`
+	SessionUUID           string `json:"session_uuid,omitempty"`
+	Deadline              string `json:"deadline,omitempty"`
+}
+
+type AgentInvocationDecisionResponse struct {
+	DecisionID        string `json:"decision_id"`
+	Decision          string `json:"decision"`
+	AgentUUID         string `json:"agent_uuid"`
+	ExecutionMode     string `json:"execution_mode"`
+	PolicyRevision    int64  `json:"policy_revision"`
+	LifecycleRevision int64  `json:"lifecycle_revision"`
+	ExecutionUUID     string `json:"execution_uuid,omitempty"`
+	ExpiresAt         string `json:"expires_at,omitempty"`
+	ReasonCode        string `json:"reason_code,omitempty"`
+}
+
+type AgentInvocationOptionsResponse struct {
+	Roles   []InvocationRoleRef   `json:"roles"`
+	Clients []InvocationClientRef `json:"clients"`
+}
+
+type AgentInvocationPolicyResponse struct {
+	AgentUUID           string   `json:"agent_uuid"`
+	Revision            int64    `json:"revision"`
+	InvokeRoleUUIDs     []string `json:"invoke_role_uuids"`
+	DelegateRoleUUIDs   []string `json:"delegate_role_uuids"`
+	AutonomousClientIDs []string `json:"autonomous_client_ids"`
+	ExecutorClientIDs   []string `json:"executor_client_ids"`
+}
+
+type AgentInvocationPolicyUpdateRequest struct {
+	Revision            int64    `json:"revision"`
+	InvokeRoleUUIDs     []string `json:"invoke_role_uuids"`
+	DelegateRoleUUIDs   []string `json:"delegate_role_uuids"`
+	AutonomousClientIDs []string `json:"autonomous_client_ids"`
+	ExecutorClientIDs   []string `json:"executor_client_ids"`
+}
+
 // BrokerAgentResponse 托管型数字员工响应。
 type BrokerAgentResponse struct {
+	PolicyRevision      int64  `json:"policy_revision"`
+	LifecycleRevision   int64  `json:"lifecycle_revision"`
 	AgentUUID           string `json:"agent_uuid"`
 	ExternalAgentID     string `json:"external_agent_id"`
 	ExternalAgentSystem string `json:"external_agent_system,omitempty"`
@@ -217,6 +275,14 @@ func (n *DecisionsClient) Decide(ctx context.Context, req *UnifiedDecisionReques
 	}
 	var resp UnifiedDecisionResponse
 	if err := n.c.DoWithHeaders(ctx, http.MethodPost, "/v1/decisions", nil, headers, payload, &resp, true); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (n *DecisionsClient) Invocation(ctx context.Context, req *AgentInvocationDecisionRequest) (*AgentInvocationDecisionResponse, error) {
+	var resp AgentInvocationDecisionResponse
+	if err := n.c.Do(ctx, http.MethodPost, "/v1/authz/agent-invocation-decisions", nil, req, &resp, true); err != nil {
 		return nil, err
 	}
 	return &resp, nil

@@ -58,6 +58,12 @@ func TestAgentClientHTTPFlows(t *testing.T) {
 				t.Errorf("missing expected security headers: mandate=%q dpop=%q orig=%q", r.Header.Get("X-Execution-Mandate"), r.Header.Get("DPoP"), r.Header.Get("x-envoy-original-path"))
 			}
 			_, _ = w.Write([]byte(`{"allowed":true,"decision_id":"dec-1","remediation":"ALLOW"}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/authz/agent-invocation-decisions":
+			body, _ := io.ReadAll(r.Body)
+			if !strings.Contains(string(body), `"run_uuid":"job"`) {
+				t.Errorf("missing run: %s", body)
+			}
+			_, _ = w.Write([]byte(`{"decision_id":"d","agent_uuid":"ag","execution_mode":"autonomous","decision":"deny","policy_revision":3,"lifecycle_revision":2,"reason_code":"invoke_not_granted"}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/v1/authz/decisions":
 			_, _ = w.Write([]byte(`{"decision_id":"pdp-1","allowed":false,"decision":"APPROVAL_REQUIRED","reason_code":"BOUNDARY_REQUIRES_APPROVAL","effective_autonomy_level":"L1_SUPERVISED","remediation":{"type":"APPROVAL_REQUIRED","approval_id":"appr-1"},"evaluated_layers":["AGENT_LIFECYCLE","HITL"]}`))
 		case r.Method == http.MethodPut && r.URL.Path == "/v1/broker/agents/ext-bot-1":
@@ -120,6 +126,11 @@ func TestAgentClientHTTPFlows(t *testing.T) {
 	ag, err := ns.Registry.Suspend(ctx, "ag-1", "anomaly")
 	if err != nil || ag.AgentCode != "agentCode" {
 		t.Fatalf("SuspendAgent failed: resp=%+v err=%v", ag, err)
+	}
+
+	inv, err := ns.Decisions.Invocation(ctx, &AgentInvocationDecisionRequest{AgentUUID: "ag", RequestUUID: "r", ExecutionMode: "autonomous", EntryChannel: "schedule", TraceID: "t", RunUUID: "job"})
+	if err != nil || inv.ReasonCode != "invoke_not_granted" || inv.ExecutionUUID != "" {
+		t.Fatalf("invocation: %+v, %v", inv, err)
 	}
 
 	pdp, err := ns.Decisions.Programmatic(ctx, &ProgrammaticDecisionRequest{

@@ -157,3 +157,45 @@ func TestManagedEmptyActionArgsRemainAnObject(t *testing.T) {
 		}
 	}
 }
+
+func TestFixtureAgentInvocationDecisionReq(t *testing.T) {
+	const path = "../testdata/wire/agent/AgentInvocationDecisionReq.json"
+	var dto AgentInvocationDecisionRequest
+	wiretest.UnmarshalStrict(t, path, &dto)
+	wiretest.AssertRoundTripKeys(t, path, dto)
+}
+
+func TestFixtureAgentInvocationDecisionResp(t *testing.T) {
+	const path = "../testdata/wire/agent/AgentInvocationDecisionResp.json"
+	var dto AgentInvocationDecisionResponse
+	wiretest.UnmarshalStrict(t, path, &dto)
+	wiretest.AssertRoundTripKeys(t, path, dto)
+}
+
+func TestFixtureAgentInvocationOptionsResp(t *testing.T) {
+	const path = "../testdata/wire/agent/AgentInvocationOptionsResp.json"
+	var dto AgentInvocationOptionsResponse
+	wiretest.UnmarshalStrict(t, path, &dto)
+	wiretest.AssertRoundTripKeys(t, path, dto)
+}
+
+func TestFixtureAgentInvocationPolicyResp(t *testing.T) {
+	const path = "../testdata/wire/agent/AgentInvocationPolicyResp.json"
+	var dto AgentInvocationPolicyResponse
+	wiretest.UnmarshalStrict(t, path, &dto)
+	wiretest.AssertRoundTripKeys(t, path, dto)
+}
+
+func TestFixtureAgentInvocationPolicyUpdateReq(t *testing.T) {
+	const path = "../testdata/wire/agent/AgentInvocationPolicyUpdateReq.json"
+	var dto AgentInvocationPolicyUpdateRequest
+	wiretest.UnmarshalStrict(t, path, &dto)
+	wiretest.AssertRoundTripKeys(t, path, dto)
+}
+
+func TestFixtureBrokerAgentResp(t *testing.T) {
+	const path = "../testdata/wire/agent/BrokerAgentResp.json"
+	var dto BrokerAgentResponse
+	wiretest.UnmarshalStrict(t, path, &dto)
+	wiretest.AssertRoundTripKeys(t, path, dto)
+}

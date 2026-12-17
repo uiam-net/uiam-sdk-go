@@ -257,3 +257,27 @@ func (n *RegistryClient) RotateCredentials(ctx context.Context, uuid string, gra
 	}
 	return &resp, nil
 }
+
+func (n *RegistryClient) InvocationOptions(ctx context.Context, uuid string) (*AgentInvocationOptionsResponse, error) {
+	var resp AgentInvocationOptionsResponse
+	if err := n.c.Do(ctx, http.MethodGet, "/admv1/agent-invocation-policies/"+url.PathEscape(uuid)+"/options", nil, nil, &resp, true); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (n *RegistryClient) UpdateInvocationPolicy(ctx context.Context, uuid string, req *AgentInvocationPolicyUpdateRequest) (*AgentInvocationPolicyResponse, error) {
+	var resp AgentInvocationPolicyResponse
+	if err := n.c.Do(ctx, http.MethodPut, "/admv1/agent-invocation-policies/"+url.PathEscape(uuid), nil, req, &resp, true); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (n *RegistryClient) InvocationPolicy(ctx context.Context, uuid string) (*AgentInvocationPolicyResponse, error) {
+	var resp AgentInvocationPolicyResponse
+	if err := n.c.Do(ctx, http.MethodGet, "/admv1/agent-invocation-policies/"+url.PathEscape(uuid), nil, nil, &resp, true); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}

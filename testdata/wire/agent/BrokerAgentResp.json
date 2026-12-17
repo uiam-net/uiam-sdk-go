@@ -1,0 +1,22 @@
+{
+  "agent_uuid" : "agentUuid",
+  "external_agent_id" : "externalAgentId",
+  "external_agent_system" : "externalAgentSystem",
+  "agent_code" : "agentCode",
+  "display_name" : "displayName",
+  "description" : "description",
+  "hosting_mode" : "hostingMode",
+  "lifecycle_status" : "lifecycleStatus",
+  "autonomy_level" : "autonomyLevel",
+  "allow_delegation" : true,
+  "max_delegation_depth" : 1,
+  "space_uuid" : "spaceUuid",
+  "template_uuid" : "templateUuid",
+  "membership_uuid" : "membershipUuid",
+  "owner_user_uuid" : "ownerUserUuid",
+  "owner_team_uuid" : "ownerTeamUuid",
+  "created" : true,
+  "updated_at" : "2026-01-01T00:00:00Z",
+  "policy_revision" : 1,
+  "lifecycle_revision" : 1
+}

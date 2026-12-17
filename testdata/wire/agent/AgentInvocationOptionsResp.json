@@ -1,0 +1,10 @@
+{
+  "roles" : [ {
+    "uuid" : "uuid",
+    "name" : "name"
+  } ],
+  "clients" : [ {
+    "client_id" : "clientId",
+    "name" : "name"
+  } ]
+}

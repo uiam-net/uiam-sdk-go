@@ -1,0 +1,11 @@
+{
+  "decision_id" : "decisionId",
+  "decision" : "decision",
+  "agent_uuid" : "agentUuid",
+  "execution_mode" : "executionMode",
+  "policy_revision" : 1,
+  "lifecycle_revision" : 1,
+  "execution_uuid" : "executionUuid",
+  "expires_at" : "2026-01-01T00:00:00Z",
+  "reason_code" : "reasonCode"
+}

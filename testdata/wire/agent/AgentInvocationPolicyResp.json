@@ -1,0 +1,8 @@
+{
+  "agent_uuid" : "agentUuid",
+  "revision" : 1,
+  "invoke_role_uuids" : [ "invokeRoleUuids" ],
+  "delegate_role_uuids" : [ "delegateRoleUuids" ],
+  "autonomous_client_ids" : [ "autonomousClientIds" ],
+  "executor_client_ids" : [ "executorClientIds" ]
+}
