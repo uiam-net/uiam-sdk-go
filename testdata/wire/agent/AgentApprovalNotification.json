@@ -1,0 +1,19 @@
+{
+  "event_uuid" : "eventUuid",
+  "event" : "event",
+  "occurred_at" : "2026-01-01T00:00:00Z",
+  "data" : {
+    "tenant_uuid" : "tenantUuid",
+    "space_uuid" : "spaceUuid",
+    "agent_uuid" : "agentUuid",
+    "broker_client_id" : "brokerClientId",
+    "execution_uuid" : "executionUuid",
+    "call_id" : "callId",
+    "approval_id" : "approvalId",
+    "status" : "status",
+    "tool_name" : "toolName",
+    "provider_code" : "providerCode",
+    "action_args_hash" : "actionArgsHash",
+    "mandate_exchange_code" : "mandateExchangeCode"
+  }
+}

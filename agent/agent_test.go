@@ -283,3 +283,24 @@ func TestToolProviderHTTPFlows(t *testing.T) {
 		t.Fatalf("SyncToolProviderManifest failed: resp=%+v err=%v", synced, err)
 	}
 }
+
+func TestAgentReceiptScope(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		if r.Method != "PUT" || r.URL.Path != "/v1/broker/agent-event-receipts/evt" ||
+			r.Header.Get("Authorization") != "Bearer tok" || r.Header.Get("X-Tenant-Code") != "acme" ||
+			r.Header.Get("X-Space-Id") != "space" || !strings.Contains(string(b), `"affected_runs":201`) {
+			t.Error("incorrect scoped receipt")
+		}
+		_, _ = w.Write(wiretest.Load(t, "../testdata/wire/agent/AgentEventReceiptResp.json"))
+	}))
+	defer srv.Close()
+	rc := rest.New(rest.Config{BaseURL: srv.URL, DefaultHeader: map[string]string{"X-Tenant-Code": "acme", "X-Space-Id": "space"}})
+	rc.Tokens().Set("tok", "")
+	receipt, err := NewAgentClient(rc).Broker.AcknowledgeAgentEvent(context.Background(), "evt", &AgentEventReceiptUpdateRequest{
+		AgentUUID: "ag", LifecycleRevision: 4, State: "applied", AffectedRuns: 201, ProcessedAt: "2026-12-17T12:00:00Z",
+	})
+	if err != nil || receipt.EventUUID != "eventUuid" {
+		t.Fatalf("receipt: %+v %v", receipt, err)
+	}
+}

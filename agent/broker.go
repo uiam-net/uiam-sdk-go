@@ -335,3 +335,77 @@ func (n *BrokerClient) ExchangeMandate(ctx context.Context, code string) (*Broke
 	}
 	return &resp, nil
 }
+
+type AgentApprovalData struct {
+	TenantUUID          string `json:"tenant_uuid"`
+	SpaceUUID           string `json:"space_uuid"`
+	AgentUUID           string `json:"agent_uuid"`
+	BrokerClientID      string `json:"broker_client_id"`
+	ExecutionUUID       string `json:"execution_uuid"`
+	CallID              string `json:"call_id"`
+	ApprovalID          string `json:"approval_id"`
+	Status              string `json:"status"`
+	ToolName            string `json:"tool_name"`
+	ProviderCode        string `json:"provider_code"`
+	ActionArgsHash      string `json:"action_args_hash"`
+	MandateExchangeCode string `json:"mandate_exchange_code,omitempty"`
+}
+
+type AgentApprovalNotification struct {
+	EventUUID  string            `json:"event_uuid"`
+	Event      string            `json:"event"`
+	OccurredAt string            `json:"occurred_at"`
+	Data       AgentApprovalData `json:"data"`
+}
+
+type AgentLifecycleData struct {
+	TenantUUID        string `json:"tenant_uuid"`
+	SpaceUUID         string `json:"space_uuid"`
+	AgentUUID         string `json:"agent_uuid"`
+	BrokerClientID    string `json:"broker_client_id"`
+	ExternalAgentID   string `json:"external_agent_id,omitempty"`
+	LifecycleRevision int64  `json:"lifecycle_revision"`
+	LifecycleStatus   string `json:"lifecycle_status"`
+	AutonomyLevel     string `json:"autonomy_level"`
+}
+
+type AgentLifecycleNotification struct {
+	EventUUID  string             `json:"event_uuid"`
+	Event      string             `json:"event"`
+	OccurredAt string             `json:"occurred_at"`
+	Data       AgentLifecycleData `json:"data"`
+}
+
+type AgentEventReceiptUpdateRequest struct {
+	AgentUUID         string `json:"agent_uuid"`
+	LifecycleRevision int64  `json:"lifecycle_revision"`
+	State             string `json:"state"`
+	AffectedRuns      int64  `json:"affected_runs"`
+	AffectedSessions  int64  `json:"affected_sessions"`
+	ProcessedAt       string `json:"processed_at"`
+	ReasonCode        string `json:"reason_code,omitempty"`
+}
+
+type AgentEventReceiptResponse struct {
+	EventUUID         string `json:"event_uuid"`
+	AgentUUID         string `json:"agent_uuid"`
+	LifecycleRevision int64  `json:"lifecycle_revision"`
+	State             string `json:"state"`
+	AffectedRuns      int64  `json:"affected_runs"`
+	AffectedSessions  int64  `json:"affected_sessions"`
+	ProcessedAt       string `json:"processed_at"`
+	ReasonCode        string `json:"reason_code,omitempty"`
+}
+
+type BrokerMandateExchangeRequest struct {
+	Code string `json:"code"`
+}
+
+func (n *BrokerClient) AcknowledgeAgentEvent(ctx context.Context, eventUUID string, req *AgentEventReceiptUpdateRequest) (*AgentEventReceiptResponse, error) {
+	var resp AgentEventReceiptResponse
+	path := "/v1/broker/agent-event-receipts/" + url.PathEscape(eventUUID)
+	if err := n.c.Do(ctx, http.MethodPut, path, nil, req, &resp, true); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}

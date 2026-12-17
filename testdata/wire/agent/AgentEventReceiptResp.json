@@ -1,0 +1,10 @@
+{
+  "event_uuid" : "eventUuid",
+  "agent_uuid" : "agentUuid",
+  "lifecycle_revision" : 1,
+  "state" : "state",
+  "affected_runs" : 1,
+  "affected_sessions" : 1,
+  "processed_at" : "2026-01-01T00:00:00Z",
+  "reason_code" : "reasonCode"
+}

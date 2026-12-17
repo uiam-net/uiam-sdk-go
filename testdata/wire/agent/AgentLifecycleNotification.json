@@ -1,0 +1,15 @@
+{
+  "event_uuid" : "eventUuid",
+  "event" : "event",
+  "occurred_at" : "2026-01-01T00:00:00Z",
+  "data" : {
+    "tenant_uuid" : "tenantUuid",
+    "space_uuid" : "spaceUuid",
+    "agent_uuid" : "agentUuid",
+    "broker_client_id" : "brokerClientId",
+    "external_agent_id" : "externalAgentId",
+    "lifecycle_revision" : 1,
+    "lifecycle_status" : "lifecycleStatus",
+    "autonomy_level" : "autonomyLevel"
+  }
+}

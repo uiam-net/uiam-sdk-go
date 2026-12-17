@@ -199,3 +199,45 @@ func TestFixtureBrokerAgentResp(t *testing.T) {
 	wiretest.UnmarshalStrict(t, path, &dto)
 	wiretest.AssertRoundTripKeys(t, path, dto)
 }
+
+func TestFixtureAgentApprovalNotification(t *testing.T) {
+	const path = "../testdata/wire/agent/AgentApprovalNotification.json"
+	var dto AgentApprovalNotification
+	wiretest.UnmarshalStrict(t, path, &dto)
+	wiretest.AssertRoundTripKeys(t, path, dto)
+}
+
+func TestFixtureAgentLifecycleNotification(t *testing.T) {
+	const path = "../testdata/wire/agent/AgentLifecycleNotification.json"
+	var dto AgentLifecycleNotification
+	wiretest.UnmarshalStrict(t, path, &dto)
+	wiretest.AssertRoundTripKeys(t, path, dto)
+}
+
+func TestFixtureAgentEventReceiptUpdateReq(t *testing.T) {
+	const path = "../testdata/wire/agent/AgentEventReceiptUpdateReq.json"
+	var dto AgentEventReceiptUpdateRequest
+	wiretest.UnmarshalStrict(t, path, &dto)
+	wiretest.AssertRoundTripKeys(t, path, dto)
+}
+
+func TestFixtureAgentEventReceiptResp(t *testing.T) {
+	const path = "../testdata/wire/agent/AgentEventReceiptResp.json"
+	var dto AgentEventReceiptResponse
+	wiretest.UnmarshalStrict(t, path, &dto)
+	wiretest.AssertRoundTripKeys(t, path, dto)
+}
+
+func TestFixtureBrokerMandateExchangeReq(t *testing.T) {
+	const path = "../testdata/wire/agent/BrokerMandateExchangeReq.json"
+	var dto BrokerMandateExchangeRequest
+	wiretest.UnmarshalStrict(t, path, &dto)
+	wiretest.AssertRoundTripKeys(t, path, dto)
+}
+
+func TestFixtureBrokerMandateExchangeResp(t *testing.T) {
+	const path = "../testdata/wire/agent/BrokerMandateExchangeResp.json"
+	var dto BrokerMandateExchangeResponse
+	wiretest.UnmarshalStrict(t, path, &dto)
+	wiretest.AssertRoundTripKeys(t, path, dto)
+}
