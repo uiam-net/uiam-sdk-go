@@ -89,24 +89,25 @@ type AgentCredentialResponse struct {
 
 // AgentTemplateResponse 镜像 AgentTemplateResp。
 type AgentTemplateResponse struct {
-	ID                   string         `json:"id"`
-	Code                 string         `json:"code"`
-	Name                 string         `json:"name"`
-	Version              string         `json:"version"`
-	DisplayName          string         `json:"display_name,omitempty"`
-	Description          string         `json:"description,omitempty"`
-	Scopes               []string       `json:"scopes"`
-	Boundary             map[string]any `json:"boundary,omitempty"`
-	AllowDelegation      bool           `json:"allow_delegation"`
-	MaxTokenTTLSeconds   int            `json:"max_token_ttl_seconds"`
-	MaxSessionTTLSeconds int            `json:"max_session_ttl_seconds"`
-	MaxDelegationDepth   int            `json:"max_delegation_depth"`
-	RiskLevel            string         `json:"risk_level,omitempty"`
-	DefaultAutonomyLevel string         `json:"default_autonomy_level,omitempty"`
-	Status               int            `json:"status"`
-	RolesCount           int            `json:"roles_count"`
-	CreatedAt            string         `json:"created_at,omitempty"`
-	TenantID             string         `json:"tenant_id,omitempty"`
+	ID                   string              `json:"id"`
+	Code                 string              `json:"code"`
+	Name                 string              `json:"name"`
+	Version              string              `json:"version"`
+	DisplayName          string              `json:"display_name,omitempty"`
+	Description          string              `json:"description,omitempty"`
+	Scopes               []string            `json:"scopes"`
+	Boundary             map[string]any      `json:"boundary,omitempty"`
+	AllowDelegation      bool                `json:"allow_delegation"`
+	MaxTokenTTLSeconds   int                 `json:"max_token_ttl_seconds"`
+	MaxSessionTTLSeconds int                 `json:"max_session_ttl_seconds"`
+	MaxDelegationDepth   int                 `json:"max_delegation_depth"`
+	RiskLevel            string              `json:"risk_level,omitempty"`
+	DefaultAutonomyLevel string              `json:"default_autonomy_level,omitempty"`
+	Status               int                 `json:"status"`
+	RolesCount           int                 `json:"roles_count"`
+	Roles                []InvocationRoleRef `json:"roles"`
+	CreatedAt            string              `json:"created_at,omitempty"`
+	TenantID             string              `json:"tenant_id,omitempty"`
 }
 
 // AgentToolResponse 镜像 AgentToolResp。

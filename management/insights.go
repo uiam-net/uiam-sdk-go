@@ -110,24 +110,27 @@ type IdentityInterpretedQuery struct {
 // IdentityMemberBrief 是成员 Brief（last_login_at 仅 DORMANT_MEMBERS、
 // labels 仅 RISK_LABEL_MEMBERS）。
 type IdentityMemberBrief struct {
-	UUID        string   `json:"uuid"`
-	Username    string   `json:"username"`
-	DisplayName string   `json:"display_name"`
-	MemberType  string   `json:"member_type"`
-	Status      *int     `json:"status"`
-	LastLoginAt string   `json:"last_login_at"`
-	Labels      []string `json:"labels"`
+	UUID           string   `json:"uuid"`
+	Username       string   `json:"username"`
+	DisplayName    string   `json:"display_name"`
+	MemberType     string   `json:"member_type"`
+	Status         *int     `json:"status"`
+	LastLoginAt    string   `json:"last_login_at"`
+	LastActivityAt string   `json:"last_activity_at"`
+	ActivityStatus string   `json:"activity_status"`
+	Labels         []string `json:"labels"`
 }
 
 // IdentityNaturalQueryResponse 是 POST /admv1/identity/nl-query 的响应（fixtures
 // admin/IdentityNaturalQueryResp.json；确定性 SQL 执行，零写入）。
 type IdentityNaturalQueryResponse struct {
-	Question    string                   `json:"question"`
-	Interpreted IdentityInterpretedQuery `json:"interpreted"`
-	Total       int64                    `json:"total"`
-	Results     []*IdentityMemberBrief   `json:"results"`
-	Disclaimer  string                   `json:"disclaimer"`
-	Status      string                   `json:"status"`
+	TelemetryMissingCount *int64                   `json:"telemetry_missing_count"`
+	Question              string                   `json:"question"`
+	Interpreted           IdentityInterpretedQuery `json:"interpreted"`
+	Total                 int64                    `json:"total"`
+	Results               []*IdentityMemberBrief   `json:"results"`
+	Disclaimer            string                   `json:"disclaimer"`
+	Status                string                   `json:"status"`
 }
 
 // AgentToolCount 是工具调用计数。
@@ -184,6 +187,28 @@ type OffboardingBindingItem struct {
 	AccountLabel  string `json:"account_label"`
 }
 
+type OffboardingSuccessor struct {
+	UUID string `json:"uuid"`
+	Name string `json:"name"`
+}
+
+type OffboardingAgent struct {
+	UUID             string                `json:"uuid"`
+	Code             string                `json:"code"`
+	Name             string                `json:"name"`
+	LifecycleStatus  string                `json:"lifecycle_status"`
+	Responsibilities []string              `json:"responsibilities"`
+	Successor        *OffboardingSuccessor `json:"successor"`
+}
+
+type OffboardingApproval struct {
+	UUID             string   `json:"uuid"`
+	AgentUUID        *string  `json:"agent_uuid"`
+	ToolName         string   `json:"tool_name"`
+	ExpiresAt        string   `json:"expires_at"`
+	Responsibilities []string `json:"responsibilities"`
+}
+
 // OffboardingChecklistResponse 是 POST
 // /admv1/users/{uuid}/offboarding-checklist 的响应（fixtures
 // admin/OffboardingChecklistResp.json；确定性资产盘点 + LLM 移交叙事）。
@@ -196,6 +221,8 @@ type OffboardingChecklistResponse struct {
 	LedDepartments    []*OffboardingDepartmentItem `json:"led_departments"`
 	IdentityBindings  []*OffboardingBindingItem    `json:"identity_bindings"`
 	BindingsAvailable bool                         `json:"bindings_available"`
+	Agents            []OffboardingAgent           `json:"agents"`
+	PendingApprovals  []OffboardingApproval        `json:"pending_approvals"`
 	Summary           string                       `json:"summary"`
 	RiskItems         []string                     `json:"risk_items"`
 	Disclaimer        string                       `json:"disclaimer"`

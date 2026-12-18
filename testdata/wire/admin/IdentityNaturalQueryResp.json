@@ -15,8 +15,11 @@
     "member_type" : "memberType",
     "status" : 1,
     "last_login_at" : "lastLoginAt",
+    "last_activity_at" : "lastActivityAt",
+    "activity_status" : "activityStatus",
     "labels" : [ "labels" ]
   } ],
   "disclaimer" : "disclaimer",
-  "status" : "status"
+  "status" : "status",
+  "telemetry_missing_count" : 1
 }

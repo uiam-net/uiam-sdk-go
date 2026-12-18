@@ -23,5 +23,23 @@
   "summary" : "summary",
   "risk_items" : [ "riskItems" ],
   "disclaimer" : "disclaimer",
-  "status" : "status"
+  "status" : "status",
+  "agents" : [ {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name",
+    "lifecycle_status" : "lifecycleStatus",
+    "responsibilities" : [ "responsibilities" ],
+    "successor" : {
+      "uuid" : "uuid",
+      "name" : "name"
+    }
+  } ],
+  "pending_approvals" : [ {
+    "uuid" : "uuid",
+    "agent_uuid" : "agentUuid",
+    "tool_name" : "toolName",
+    "expires_at" : "expiresAt",
+    "responsibilities" : [ "responsibilities" ]
+  } ]
 }
