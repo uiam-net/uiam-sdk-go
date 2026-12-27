@@ -8,6 +8,7 @@ import (
 // Overview / Sessions / Profile / Context / Applications / AppGroups /
 // ApiKeys / Security。用法形如 client.Account.Profile.ChangePassword()。
 type AccountClient struct {
+	Directory      *SelfDirectoryClient
 	Overview       *OverviewClient
 	Sessions       *SessionsClient
 	Profile        *ProfileClient
@@ -22,6 +23,7 @@ type AccountClient struct {
 // NewClient 构造用户自助面客户端（由组合根挂载）。
 func NewAccountClient(c *rest.Client) *AccountClient {
 	return &AccountClient{
+		Directory:      &SelfDirectoryClient{c},
 		Overview:       NewOverviewClient(c),
 		Sessions:       NewSessionsClient(c),
 		Profile:        NewProfileClient(c),

@@ -1,0 +1,39 @@
+{
+  "tenant" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "space" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "member" : {
+    "uuid" : "uuid",
+    "username" : "username",
+    "display_name" : "displayName",
+    "primary_organization" : {
+      "uuid" : "uuid",
+      "code" : "code",
+      "name" : "name"
+    },
+    "position" : {
+      "uuid" : "uuid",
+      "code" : "code",
+      "name" : "name"
+    }
+  },
+  "affiliations" : [ {
+    "organization" : {
+      "uuid" : "uuid",
+      "code" : "code",
+      "name" : "name"
+    },
+    "is_primary" : true,
+    "leader" : {
+      "uuid" : "uuid",
+      "display_name" : "displayName"
+    }
+  } ]
+}

@@ -1,0 +1,15 @@
+{
+  "uuid" : "uuid",
+  "username" : "username",
+  "display_name" : "displayName",
+  "primary_organization" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "position" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  }
+}

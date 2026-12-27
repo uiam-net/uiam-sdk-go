@@ -17,6 +17,7 @@ import (
 // 租户），或具备管理权限的人类会话；空间上下文按 API 要求经
 // Config.DefaultHeader 携带 X-Space-Id。
 type ManagementClient struct {
+	Directory          *DirectoryClient
 	Organizations      *OrganizationsClient
 	Users              *UsersClient
 	Spaces             *SpacesClient
@@ -39,6 +40,7 @@ type ManagementClient struct {
 // NewClient 构造管理面客户端（由组合根挂载）。
 func NewManagementClient(c *rest.Client) *ManagementClient {
 	return &ManagementClient{
+		Directory:          &DirectoryClient{c},
 		Organizations:      NewOrganizationsClient(c),
 		Users:              NewUsersClient(c),
 		Spaces:             NewSpacesClient(c),

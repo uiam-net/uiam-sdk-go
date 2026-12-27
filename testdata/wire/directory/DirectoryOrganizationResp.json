@@ -1,0 +1,15 @@
+{
+  "uuid" : "uuid",
+  "code" : "code",
+  "name" : "name",
+  "parent" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "leader" : {
+    "uuid" : "uuid",
+    "display_name" : "displayName"
+  },
+  "sort_order" : 1
+}

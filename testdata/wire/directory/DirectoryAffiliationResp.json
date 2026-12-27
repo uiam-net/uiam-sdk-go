@@ -1,0 +1,12 @@
+{
+  "organization" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "is_primary" : true,
+  "leader" : {
+    "uuid" : "uuid",
+    "display_name" : "displayName"
+  }
+}

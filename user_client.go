@@ -46,6 +46,7 @@ type UserClient struct {
 	Sessions       *account.SessionsClient
 	Profile        *account.ProfileClient
 	Context        *account.ContextClient
+	Directory      *account.SelfDirectoryClient
 	Applications   *account.ApplicationsClient
 	AppGroups      *account.AppGroupsClient
 	ApiKeys        *account.ApiKeysClient
@@ -67,6 +68,7 @@ func NewUserClient(cfg Config) (*UserClient, error) {
 		Sessions:       account.NewSessionsClient(rc),
 		Profile:        account.NewProfileClient(rc),
 		Context:        account.NewContextClient(rc),
+		Directory:      account.NewSelfDirectoryClient(rc),
 		Applications:   account.NewApplicationsClient(rc),
 		AppGroups:      account.NewAppGroupsClient(rc),
 		ApiKeys:        account.NewApiKeysClient(rc),

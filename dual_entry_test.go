@@ -75,10 +75,10 @@ func TestDualEntrySurfaceShape(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// UserClient：认证门面 + 九个自助子客户端，方法仅 Tokens（无原始调用出口）。
+	// UserClient：认证门面 + 十个自助子客户端，方法仅 Tokens（无原始调用出口）。
 	assertNameSet(t, "UserClient 字段", exportedFields(reflect.TypeOf(*u)),
 		[]string{"Authentication", "Overview", "Sessions", "Profile", "Context",
-			"Applications", "AppGroups", "ApiKeys", "Security", "AccessRequests"})
+			"Applications", "AppGroups", "ApiKeys", "Security", "AccessRequests", "Directory"})
 	if got := reflect.TypeOf(u).NumMethod(); got != 1 {
 		t.Fatalf("UserClient 导出方法数 = %d，want 1（Tokens）", got)
 	}
