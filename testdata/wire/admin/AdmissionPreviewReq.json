@@ -1,0 +1,7 @@
+{
+  "application_mappings" : [ {
+    "installation_uuid" : "installationUuid",
+    "subject" : "subject",
+    "external_id" : "externalId"
+  } ]
+}

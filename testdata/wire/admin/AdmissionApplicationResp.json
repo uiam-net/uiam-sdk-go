@@ -1,0 +1,18 @@
+{
+  "uuid" : "uuid",
+  "preview_uuid" : "previewUuid",
+  "applied_at" : "2026-01-01T00:00:00Z",
+  "result" : "result",
+  "scanned" : 1,
+  "grant_count" : 1,
+  "revoke_count" : 1,
+  "covered_count" : 1,
+  "unchanged_count" : 1,
+  "installations" : [ {
+    "installation_uuid" : "installationUuid",
+    "grant_count" : 1,
+    "revoke_count" : 1,
+    "covered_count" : 1,
+    "unchanged_count" : 1
+  } ]
+}

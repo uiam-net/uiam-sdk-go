@@ -162,3 +162,19 @@ func (n *IdentitySourcesClient) ListSyncTasks(ctx context.Context, uuid string, 
 	}
 	return &resp, nil
 }
+
+func (n *IdentitySourcesClient) PreviewAdmission(ctx context.Context, uuid string, req AdmissionPreviewRequest) (*AdmissionPreviewResponse, error) {
+	var resp AdmissionPreviewResponse
+	if err := n.c.Do(ctx, http.MethodPost, "/admv1/identity-sources/"+url.PathEscape(uuid)+"/admission-previews", nil, req, &resp, true); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (n *IdentitySourcesClient) ApplyAdmission(ctx context.Context, uuid string, req AdmissionApplicationRequest) (*AdmissionApplicationResponse, error) {
+	var resp AdmissionApplicationResponse
+	if err := n.c.Do(ctx, http.MethodPost, "/admv1/identity-sources/"+url.PathEscape(uuid)+"/admission-applications", nil, req, &resp, true); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
