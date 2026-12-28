@@ -61,12 +61,11 @@ type AccessRequestDecisionRequest struct {
 	DecisionNote string `json:"decision_note,omitempty"`
 }
 
-// AccessRequests GET /admv1/access-requests（租户访问申请分页；status 可选
-// PENDING/APPROVED/REJECTED/CANCELLED）。
-func (n *AccessRequestsClient) List(ctx context.Context, status string, pq rest.PageQuery) (*rest.PageResult[AccessRequestResponse], error) {
-	q := mergeQuery(pq, [][2]string{{"status", status}})
+// List GET /admv1/access-requests（租户访问申请分页；状态筛选经
+// rest.PageQuery.Filter 传 status==PENDING 等 RSQL 表达式）。
+func (n *AccessRequestsClient) List(ctx context.Context, pq rest.PageQuery) (*rest.PageResult[AccessRequestResponse], error) {
 	var resp rest.PageResult[AccessRequestResponse]
-	if err := n.c.Do(ctx, http.MethodGet, "/admv1/access-requests", q, nil, &resp, true); err != nil {
+	if err := n.c.Do(ctx, http.MethodGet, "/admv1/access-requests", pq.Values(), nil, &resp, true); err != nil {
 		return nil, err
 	}
 	return &resp, nil

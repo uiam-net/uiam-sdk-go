@@ -35,7 +35,7 @@ func TestDiscoveryClientFlow(t *testing.T) {
 	var mu sync.Mutex
 	var method, bearer, body string
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/public/tenant-discovery", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/v1/public/tenant-discovery", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		method = r.Method
 		bearer = r.Header.Get("Authorization")

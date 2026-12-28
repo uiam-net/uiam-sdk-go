@@ -652,13 +652,13 @@ func TestAdminGovernanceFlow(t *testing.T) {
 		t.Fatalf("usage summary query drifted: %q", q)
 	}
 
-	// 访问申请：分页 + 批准（decision_note 只在有值时携带）。
-	reqs, err := admin.AccessRequests.List(ctx, "PENDING", PageQuery{Page: 2, Size: 50})
+	// 访问申请：分页 + RSQL 过滤 + 批准（decision_note 只在有值时携带）。
+	reqs, err := admin.AccessRequests.List(ctx, PageQuery{Filter: "status==PENDING", Page: 2, Size: 50})
 	if err != nil || len(reqs.Data) != 1 || reqs.Data[0].Status != "status" ||
 		reqs.Pagination.Total != 1 {
 		t.Fatalf("access requests: %+v err=%v", reqs, err)
 	}
-	if q := f.queries["access-requests"]; !strings.Contains(q, "status=PENDING") || !strings.Contains(q, "page=2") {
+	if q := f.queries["access-requests"]; !strings.Contains(q, "filter=status%3D%3DPENDING") || strings.Contains(q, "status=PENDING") || !strings.Contains(q, "page=2") {
 		t.Fatalf("access requests query drifted: %q", q)
 	}
 	approved, err := admin.AccessRequests.Approve(ctx, "ar-1", "ok")

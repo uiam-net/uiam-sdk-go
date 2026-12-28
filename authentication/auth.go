@@ -11,31 +11,6 @@ import (
 
 // ---- 认证核心 DTO（wire snake_case；对齐 fixtures auth/*.json）----
 
-// LoginRequest 是 POST /v1/login 的请求体。
-type LoginRequest struct {
-	TenantCode string `json:"tenant_code,omitempty"`
-	Identifier string `json:"identifier"`
-	Password   string `json:"password"`
-	CaptchaKey string `json:"captcha_key,omitempty"`
-	Captcha    string `json:"captcha,omitempty"`
-}
-
-// MfaVerifyRequest 是 POST /v1/auth/mfa/verify 的请求体。
-type MfaVerifyRequest struct {
-	MfaToken string `json:"mfa_token"`
-	Code     string `json:"code"`
-}
-
-// SelectTenantRequest 是 POST /v1/login/select-tenant 的请求体
-// （selection_token 免密与 identifier+password 重登双路径）。
-type SelectTenantRequest struct {
-	Identifier     string `json:"identifier,omitempty"`
-	Password       string `json:"password,omitempty"`
-	TenantCode     string `json:"tenant_code"`
-	SpaceCode      string `json:"space_code,omitempty"`
-	SelectionToken string `json:"selection_token,omitempty"`
-}
-
 // AuthTokenResponse 是令牌签发的公共形态（fixtures AuthTokenResp.json）。
 // 置空契约：flow continuation 为 PENDING/DENIED 时服务端置 access_token 空、
 // refresh_token null（防 refresh 换新绕过）——SDK 侧空值即不落存储。
@@ -90,7 +65,6 @@ type LoginResponse struct {
 
 	RequiresTenantSelection bool          `json:"requires_tenant_selection"`
 	AvailableTenants        []*TenantInfo `json:"available_tenants"`
-	SelectionToken          string        `json:"selection_token"`
 	RequiresSpaceSelection  bool          `json:"requires_space_selection"`
 	AvailableSpaces         []*SpaceInfo  `json:"available_spaces"`
 	RequiresMfa             bool          `json:"requires_mfa"`
@@ -122,27 +96,7 @@ type AvailableTenantsResponse struct {
 	Count      int           `json:"count"`
 }
 
-// LoginConnectorOption 是登录方式协商中的社交连接器入口项。
-type LoginConnectorOption struct {
-	Type string `json:"type"`
-	Mode string `json:"mode"`
-}
-
-// LoginOptionsResponse 是 GET /v1/auth/login-options 的响应（fixtures LoginOptionsResp.json）。
-type LoginOptionsResponse struct {
-	AppName           string                  `json:"app_name"`
-	SpaceID           string                  `json:"space_id"`
-	Connectors        []*LoginConnectorOption `json:"connectors"`
-	PasskeyEnabled    bool                    `json:"passkey_enabled"`
-	QrEnabled         bool                    `json:"qr_enabled"`
-	SelfSignupEnabled bool                    `json:"self_signup_enabled"`
-}
-
-// AuthClient 认证核心（服务端 AuthController，前缀 /v1）。
-// 登录类成功响应自动写入 TokenStorage，此后请求自动附 Bearer。
-//
-// login / verify-mfa / select-tenant 三端点服务端已标 @deprecated（行为不变，
-// 保留至 v3.0；新接入可等服务端 flow 编排面进入 Go SDK，见 README 路线图）。
+// AuthClient handles sessions after FlowClient completes authentication.
 type AuthClient struct {
 	c *rest.Client
 }
@@ -156,55 +110,11 @@ func (a *AuthClient) storeTokens(r *LoginResponse) {
 	}
 }
 
-// Login POST /v1/login（密码登录；响应可能带 MFA / 租户选择 pending 门）。
-func (a *AuthClient) Login(ctx context.Context, req *LoginRequest) (*LoginResponse, error) {
-	var resp LoginResponse
-	if err := a.c.Do(ctx, http.MethodPost, "/v1/login", nil, req, &resp, false); err != nil {
-		return nil, err
-	}
-	a.storeTokens(&resp)
-	return &resp, nil
-}
-
-// VerifyMFA POST /v1/auth/mfa/verify（二段验证；成功换回完整令牌）。
-func (a *AuthClient) VerifyMFA(ctx context.Context, req *MfaVerifyRequest) (*LoginResponse, error) {
-	var resp LoginResponse
-	if err := a.c.Do(ctx, http.MethodPost, "/v1/auth/mfa/verify", nil, req, &resp, false); err != nil {
-		return nil, err
-	}
-	a.storeTokens(&resp)
-	return &resp, nil
-}
-
-// SelectTenant POST /v1/login/select-tenant（登录期租户/空间选择）。
-func (a *AuthClient) SelectTenant(ctx context.Context, req *SelectTenantRequest) (*LoginResponse, error) {
-	var resp LoginResponse
-	if err := a.c.Do(ctx, http.MethodPost, "/v1/login/select-tenant", nil, req, &resp, false); err != nil {
-		return nil, err
-	}
-	a.storeTokens(&resp)
-	return &resp, nil
-}
-
 // AvailableTenants GET /v1/auth/available-tenants?identifier=（跨租户账号的候选租户）。
 func (a *AuthClient) AvailableTenants(ctx context.Context, identifier string) (*AvailableTenantsResponse, error) {
 	q := url.Values{"identifier": []string{identifier}}
 	var resp AvailableTenantsResponse
 	if err := a.c.Do(ctx, http.MethodGet, "/v1/auth/available-tenants", q, nil, &resp, false); err != nil {
-		return nil, err
-	}
-	return &resp, nil
-}
-
-// LoginOptions GET /v1/auth/login-options（第一方门户登录方式协商；
-// clientId 可选，走应用空间解析）。
-func (a *AuthClient) LoginOptions(ctx context.Context, clientId string) (*LoginOptionsResponse, error) {
-	q := url.Values{}
-	if clientId != "" {
-		q.Set("client_id", clientId)
-	}
-	var resp LoginOptionsResponse
-	if err := a.c.Do(ctx, http.MethodGet, "/v1/auth/login-options", q, nil, &resp, false); err != nil {
 		return nil, err
 	}
 	return &resp, nil

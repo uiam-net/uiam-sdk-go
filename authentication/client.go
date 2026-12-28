@@ -4,8 +4,8 @@ import (
 	"github.com/uiam-net/uiam-sdk-go/rest"
 )
 
-// Client 认证面客户端：核心登录流程平铺（Login/VerifyMFA/SelectTenant/
-// Refresh/Logout/LogoutAll/Me…内嵌自 AuthClient），侧认证流程挂业务子客户端
+// Client 认证面客户端：核心会话方法平铺（AvailableTenants/Refresh/Logout/
+// LogoutAll/Me/SwitchTenant/ConsumeBridgeToken…内嵌自 AuthClient），侧认证流程挂业务子客户端
 // （Register/PasswordReset/Captcha/QrLogin/MagicLink/Passkey/Connectors/
 // Authorize/Flow/Discovery/OIDC）。对齐 Authing 范式：受众顶层客户端 +
 // 业务子客户端。

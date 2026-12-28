@@ -98,19 +98,6 @@ type AdminApplicationResponse struct {
 	Status   string `json:"status"`
 }
 
-// ApplicationTokenListResult 是 GET /admv1/applications/{id}/tokens 的响应
-// （controller 手拼 map：records/total + camelCase debug 节，非 PageResult 信封；
-// records 元素为令牌记录 map，字段由服务端 TokenService 决定，SDK 不强行收窄）。
-type ApplicationTokenListResult struct {
-	Records []map[string]any `json:"records"`
-	Total   int              `json:"total"`
-	Debug   struct {
-		AppID    string `json:"appId"`
-		ClientID string `json:"clientId"`
-		AppName  string `json:"appName"`
-	} `json:"debug"`
-}
-
 // AppTemplateResponse 是 GET /admv1/app-templates 目录项（fixtures
 // admin/AppTemplateResp.json；config_schema/default_paths 为任意 JSON，透传）。
 type AppTemplateResponse struct {
@@ -196,10 +183,10 @@ func (n *ApplicationsClient) Activate(ctx context.Context,
 	return &resp, nil
 }
 
-// ListApplicationTokens GET /admv1/applications/{id}/tokens —— 应用活跃令牌清单。
-func (n *ApplicationsClient) ListTokens(ctx context.Context, appUUID string) (*ApplicationTokenListResult, error) {
+// ListTokens GET /admv1/applications/{id}/tokens —— 应用活跃令牌清单（标准 PageResult 分页信封）。
+func (n *ApplicationsClient) ListTokens(ctx context.Context, appUUID string) (*rest.PageResult[map[string]any], error) {
 	path := "/admv1/applications/" + url.PathEscape(appUUID) + "/tokens"
-	var resp ApplicationTokenListResult
+	var resp rest.PageResult[map[string]any]
 	if err := n.c.Do(ctx, http.MethodGet, path, nil, nil, &resp, true); err != nil {
 		return nil, err
 	}

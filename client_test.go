@@ -45,32 +45,35 @@ func newFake(t *testing.T) (*fakeUIAM, *httptest.Server, *Client) {
 		return m
 	}
 
-	mux.HandleFunc("/v1/login", func(w http.ResponseWriter, r *http.Request) {
-		f.hit("login", r)
-		var req authentication.LoginRequest
+	mux.HandleFunc("/v1/authn/flow-instances/ft/stages/", func(w http.ResponseWriter, r *http.Request) {
+		var req authentication.StageExecuteRequest
 		_ = json.NewDecoder(r.Body).Decode(&req)
+		stage := ""
 		switch req.Identifier {
 		case "pending-mfa":
-			writeJSON(w, 200, map[string]any{"access_token": "", "requires_mfa": true, "mfa_token": "m1"})
+			stage = "MFA_VALIDATE"
 		case "pending-tenant":
-			writeJSON(w, 200, map[string]any{"access_token": "", "requires_tenant_selection": true, "selection_token": "s1", "available_tenants": []map[string]any{{"id": "t1", "code": "acme", "name": "Acme"}}})
-		default:
-			writeJSON(w, 200, fixture("testdata/wire/auth/LoginResp.json"))
+			stage = "TENANT_SELECTION"
 		}
-	})
-	mux.HandleFunc("/v1/auth/mfa/verify", func(w http.ResponseWriter, r *http.Request) {
-		f.hit("mfa-verify", r)
-		var req authentication.MfaVerifyRequest
-		_ = json.NewDecoder(r.Body).Decode(&req)
-		if req.MfaToken != "m1" || req.Code != "123456" {
-			writeJSON(w, 401, map[string]any{"type": "/errors/mfa_code_mismatch", "title": "mfa_code_mismatch", "status": 401, "detail": "mfa code mismatch", "instance": "/v1/auth/mfa/verify", "code": "mfa_code_mismatch", "timestamp": "2026-10-31T00:00:00Z", "trace_id": "tr-1", "debug": ""})
+		if stage != "" {
+			writeJSON(w, 200, map[string]any{"state": "PENDING", "flow_token": "ft", "current_stage": map[string]any{"stage_type": stage, "binding_uuid": "next"}})
 			return
 		}
-		writeJSON(w, 200, fixture("testdata/wire/auth/LoginResp.json"))
-	})
-	mux.HandleFunc("/v1/login/select-tenant", func(w http.ResponseWriter, r *http.Request) {
-		f.hit("select-tenant", r)
-		writeJSON(w, 200, fixture("testdata/wire/auth/LoginResp.json"))
+		if req.Code == "000000" {
+			writeJSON(w, 401, map[string]any{
+				"type":      "/errors/mfa_code_mismatch",
+				"title":     "mfa_code_mismatch",
+				"status":    401,
+				"detail":    "mfa code mismatch",
+				"instance":  r.URL.Path,
+				"code":      "mfa_code_mismatch",
+				"timestamp": "2026-10-31T00:00:00Z",
+				"trace_id":  "tr-1",
+				"debug":     "",
+			})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"state": "COMPLETED", "result": fixture("testdata/wire/auth/LoginResp.json")})
 	})
 	mux.HandleFunc("/v1/auth/me", func(w http.ResponseWriter, r *http.Request) {
 		f.hit("me", r)
@@ -159,12 +162,12 @@ func TestLoginFlowStoresTokensAndSendsBearer(t *testing.T) {
 	f, _, c := newFake(t)
 	ctx := context.Background()
 
-	resp, err := c.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "neo", Password: "pw"})
+	resp, err := c.Authentication.Flow.ExecuteStage(ctx, "ft", "id", &authentication.StageExecuteRequest{Identifier: "neo", Password: "pw"})
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
-	if resp.User == nil || resp.User.UserID != "userId" {
-		t.Fatalf("login resp user: %+v", resp.User)
+	if resp.Result.User == nil || resp.Result.User.UserID != "userId" {
+		t.Fatalf("login resp user: %+v", resp.Result.User)
 	}
 	if access, _ := c.Tokens().Get(); access != "accessToken" {
 		t.Fatalf("tokens not stored: %q", access)
@@ -186,18 +189,18 @@ func TestPendingMfaFlow(t *testing.T) {
 	_, _, c := newFake(t)
 	ctx := context.Background()
 
-	resp, err := c.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "pending-mfa", Password: "pw"})
-	if err != nil || !resp.RequiresMfa || resp.MfaToken != "m1" {
+	resp, err := c.Authentication.Flow.ExecuteStage(ctx, "ft", "id", &authentication.StageExecuteRequest{Identifier: "pending-mfa", Password: "pw"})
+	if err != nil || resp.CurrentStage.StageType != "MFA_VALIDATE" {
 		t.Fatalf("pending mfa login: %+v err=%v", resp, err)
 	}
 	if access, _ := c.Tokens().Get(); access != "" {
 		t.Fatalf("pending response must not store tokens, got %q", access)
 	}
-	if _, err := c.Authentication.VerifyMFA(ctx, &authentication.MfaVerifyRequest{MfaToken: "m1", Code: "000000"}); err == nil {
+	if _, err := c.Authentication.Flow.ExecuteStage(ctx, resp.FlowToken, resp.CurrentStage.BindingUUID, &authentication.StageExecuteRequest{Code: "000000"}); err == nil {
 		t.Fatal("wrong mfa code should fail")
 	}
-	ok, err := c.Authentication.VerifyMFA(ctx, &authentication.MfaVerifyRequest{MfaToken: "m1", Code: "123456"})
-	if err != nil || ok.AccessToken != "accessToken" {
+	ok, err := c.Authentication.Flow.ExecuteStage(ctx, resp.FlowToken, resp.CurrentStage.BindingUUID, &authentication.StageExecuteRequest{Code: "123456"})
+	if err != nil || ok.Result.AccessToken != "accessToken" {
 		t.Fatalf("mfa verify: %+v err=%v", ok, err)
 	}
 	if access, _ := c.Tokens().Get(); access != "accessToken" {
@@ -209,12 +212,12 @@ func TestPendingTenantSelectionFlow(t *testing.T) {
 	_, _, c := newFake(t)
 	ctx := context.Background()
 
-	resp, err := c.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "pending-tenant", Password: "pw"})
-	if err != nil || !resp.RequiresTenantSelection || len(resp.AvailableTenants) != 1 {
+	resp, err := c.Authentication.Flow.ExecuteStage(ctx, "ft", "id", &authentication.StageExecuteRequest{Identifier: "pending-tenant", Password: "pw"})
+	if err != nil || resp.CurrentStage.StageType != "TENANT_SELECTION" {
 		t.Fatalf("pending tenant login: %+v err=%v", resp, err)
 	}
-	done, err := c.Authentication.SelectTenant(ctx, &authentication.SelectTenantRequest{TenantCode: "acme", SelectionToken: "s1"})
-	if err != nil || done.AccessToken != "accessToken" {
+	done, err := c.Authentication.Flow.ExecuteStage(ctx, resp.FlowToken, resp.CurrentStage.BindingUUID, &authentication.StageExecuteRequest{TenantCode: "acme"})
+	if err != nil || done.Result.AccessToken != "accessToken" {
 		t.Fatalf("select tenant: %+v err=%v", done, err)
 	}
 }
@@ -225,7 +228,7 @@ func TestRefreshUsesStoredToken(t *testing.T) {
 	if _, err := c.Authentication.Refresh(ctx, ""); err == nil {
 		t.Fatal("refresh without any token should error")
 	}
-	if _, err := c.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "neo", Password: "pw"}); err != nil {
+	if _, err := c.Authentication.Flow.ExecuteStage(ctx, "ft", "id", &authentication.StageExecuteRequest{Identifier: "neo", Password: "pw"}); err != nil {
 		t.Fatalf("login: %v", err)
 	}
 	resp, err := c.Authentication.Refresh(ctx, "")
@@ -237,7 +240,7 @@ func TestRefreshUsesStoredToken(t *testing.T) {
 func TestLogoutClearsTokens(t *testing.T) {
 	f, _, c := newFake(t)
 	ctx := context.Background()
-	if _, err := c.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "neo", Password: "pw"}); err != nil {
+	if _, err := c.Authentication.Flow.ExecuteStage(ctx, "ft", "id", &authentication.StageExecuteRequest{Identifier: "neo", Password: "pw"}); err != nil {
 		t.Fatalf("login: %v", err)
 	}
 	if err := c.Authentication.Logout(ctx); err != nil {
@@ -307,7 +310,7 @@ func TestAPIErrorShapes(t *testing.T) {
 
 	// problem+json 形状：code 为 snake_case 字符串，Msg 取 detail
 	var apiErr *rest.APIError
-	_, err := c.Authentication.VerifyMFA(ctx, &authentication.MfaVerifyRequest{MfaToken: "m1", Code: "000000"})
+	_, err := c.Authentication.Flow.ExecuteStage(ctx, "ft", "mfa", &authentication.StageExecuteRequest{Code: "000000"})
 	if !errors.As(err, &apiErr) || apiErr.HTTPStatus != 401 || apiErr.Code != "mfa_code_mismatch" || apiErr.TraceID != "tr-1" || apiErr.Msg != "mfa code mismatch" {
 		t.Fatalf("problem error shape: %+v", err)
 	}

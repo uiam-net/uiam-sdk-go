@@ -70,38 +70,38 @@ func NewApplicationsClient(c *rest.Client) *ApplicationsClient {
 }
 
 // ApplicationListQuery 是 GET /v1/user/applications 的查询参数。参数名按服务端
-// UserApplicationQuery 绑定为 camelCase（groupId/pageNum/pageSize/limit）：
-// limit 存在时进入「前 N 条单页」模式（Dashboard 常用应用），否则按 pageNum/pageSize 分页。
+// UserApplicationQuery 绑定（groupId/q/page/size/limit）：
+// limit 存在时进入「前 N 条单页」模式（Dashboard 常用应用），否则按 page/size 分页。
 type ApplicationListQuery struct {
 	// GroupID 按应用分组 uuid 过滤。
 	GroupID string
-	// Keyword 按应用名称模糊匹配。
-	Keyword string
-	// PageNum 是页码（默认 1）。
-	PageNum int64
-	// PageSize 是每页大小（默认 20）。
-	PageSize int64
+	// Q 按应用名称模糊匹配。
+	Q string
+	// Page 是页码（默认 1）。
+	Page int64
+	// Size 是每页大小（默认 20）。
+	Size int64
 	// Limit 非 0 时返回前 Limit 条，不分页。
 	Limit int64
 }
 
 // List GET /v1/user/applications（当前用户可见应用，分页信封；服务端内存分页）。
 func (n *ApplicationsClient) List(ctx context.Context, q ApplicationListQuery) (*rest.PageResult[UserApplicationResponse], error) {
-	if q.PageNum < 1 {
-		q.PageNum = 1
+	if q.Page < 1 {
+		q.Page = 1
 	}
-	if q.PageSize < 1 {
-		q.PageSize = 20
+	if q.Size < 1 {
+		q.Size = 20
 	}
 	query := url.Values{
-		"pageNum":  []string{strconv.FormatInt(q.PageNum, 10)},
-		"pageSize": []string{strconv.FormatInt(q.PageSize, 10)},
+		"page": []string{strconv.FormatInt(q.Page, 10)},
+		"size": []string{strconv.FormatInt(q.Size, 10)},
 	}
 	if q.GroupID != "" {
 		query.Set("groupId", q.GroupID)
 	}
-	if q.Keyword != "" {
-		query.Set("keyword", q.Keyword)
+	if q.Q != "" {
+		query.Set("q", q.Q)
 	}
 	if q.Limit > 0 {
 		query.Set("limit", strconv.FormatInt(q.Limit, 10))
