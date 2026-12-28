@@ -22,7 +22,6 @@
     "name" : "name",
     "logo" : "logo"
   } ],
-  "selection_token" : "selectionToken",
   "requires_space_selection" : true,
   "available_spaces" : [ {
     "id" : "id",

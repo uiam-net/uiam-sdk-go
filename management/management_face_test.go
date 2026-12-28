@@ -344,7 +344,7 @@ func TestAdminApplicationSuspendActivate(t *testing.T) {
 	}
 }
 
-// 行为测试：应用令牌——清单（records/total/debug 手拼 map 响应）与全量吊销
+// 行为测试：应用令牌——清单（标准 PageResult 分页信封）与全量吊销
 // （DELETE，204 无响应体）。
 func TestAdminApplicationTokens(t *testing.T) {
 	var method, path string
@@ -355,9 +355,8 @@ func TestAdminApplicationTokens(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"records": [{"token_type": "access", "jti": "jti-1"}],
-			"total": 1, "debug": {"appId": "app-uuid-1", "clientId": "suite-provisioner",
-			"appName": "Suite Tenant Provisioner"}}`))
+		_, _ = w.Write([]byte(`{"data": [{"token_type": "access", "jti": "jti-1"}],
+			"pagination": {"total": 1, "size": 20, "page": 1, "pages": 1}}`))
 	})
 
 	resp, err := c.Management.Applications.ListTokens(context.Background(), "app-uuid-1")
@@ -367,8 +366,7 @@ func TestAdminApplicationTokens(t *testing.T) {
 	if method != http.MethodGet || path != "/admv1/applications/app-uuid-1/tokens" {
 		t.Fatalf("list = %s %s", method, path)
 	}
-	if resp.Total != 1 || len(resp.Records) != 1 || resp.Records[0]["jti"] != "jti-1" ||
-		resp.Debug.ClientID != "suite-provisioner" {
+	if resp.Pagination == nil || resp.Pagination.Total != 1 || len(resp.Data) != 1 || resp.Data[0]["jti"] != "jti-1" {
 		t.Fatalf("tokens resp drifted: %+v", resp)
 	}
 

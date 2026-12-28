@@ -18,7 +18,7 @@ go get github.com/uiam-net/uiam-sdk-go
 | 包 | API 面 | 调用者 | 能力 |
 |---|---|---|---|
 | `rest/` | — | （基础层） | 统一请求管线 `Client.Do`、标准错误模型 `APIError`/`TransportError`、分页信封 `PageResult[T]`、列表标准参数 `PageQuery`、RSQL Filter DSL、`TokenStorage` |
-| `authentication/` | `/v1` 认证 | 未登录用户 | 密码登录（MFA/租户/空间 pending 门）、刷新、登出、OIDC 发现与 S256 URL 构造、公开/机密客户端授权码换发、机器令牌、刷新/内省/吊销、userinfo 和 JWKS、本地 RS256 验签、验证码、扫码 / 魔法链接 / Passkey / 社交连接器、自助注册、公开空间、找回密码、SPA 授权与同意、认证流程编排 |
+| `authentication/` | `/v1` 认证 | 未登录用户 | 认证流程编排（Flow：密码/MFA/租户选择等阶段）、刷新、登出、OIDC 发现与 S256 URL 构造、公开/机密客户端授权码换发、机器令牌、刷新/内省/吊销、userinfo 和 JWKS、本地 RS256 验签、验证码、扫码 / 魔法链接 / Passkey / 社交连接器、自助注册、公开空间、找回密码、SPA 授权与同意 |
 | `account/` | `/v1/user` | 已登录用户 | 个人概览/资源/权限树、在线会话管理、资料与 MFA 因子（TOTP/SMS/备份码）、租户/空间上下文切换、可见应用与 SSO launch、应用分组、个人 API Key（铸造/内省/吊销）、登录历史 |
 | `management/` | `/admv1` | 管理员 | 组织/用户（批导、重置密码、停启用）/空间/角色/权限目录同步、应用全生命周期与模板、多模型权限（ABAC/ACL/authz 决策）、成员风险画像与离职信号、AI 治理洞察（摘要/NL 查询/解释）、访问申请审批、身份源与桥接、webhook、RFC 7591 注册令牌 |
 | `platform/` | `/sysv1` | 平台运维 | 系统初始化与状态、租户开通编排（provision / bind-admin）、企业安装与操作者范围绑定（installations） |
@@ -54,16 +54,23 @@ client, _ := uiam.New(uiam.Config{
     DefaultHeader: map[string]string{"X-Tenant-Code": "acme"},
 })
 
-// 密码登录 + pending 门处理（MFA / 租户选择 / 空间选择）
-resp, err := client.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "neo", Password: "pw"})
+// 通过认证流程（Flow）完成登录（密码 / MFA / 租户选择按阶段推进）
+inst, err := client.Authentication.Flow.Start(ctx, &authentication.FlowInstanceCreateRequest{TenantCode: "acme"})
 if err != nil { return err }
-switch {
-case resp.RequiresMfa:
-    resp, err = client.Authentication.VerifyMFA(ctx, &authentication.MfaVerifyRequest{MfaToken: resp.MfaToken, Code: code})
-case resp.RequiresTenantSelection:
-    resp, err = client.Authentication.SelectTenant(ctx, &authentication.SelectTenantRequest{TenantCode: "acme", SelectionToken: resp.SelectionToken})
+for inst.State == "PENDING" && inst.CurrentStage != nil {
+    var req authentication.StageExecuteRequest
+    switch inst.CurrentStage.StageType {
+    case "PASSWORD":
+        req = authentication.StageExecuteRequest{Identifier: "neo", Password: "pw"}
+    case "MFA_VALIDATE":
+        req = authentication.StageExecuteRequest{Code: code}
+    case "TENANT_SELECTION":
+        req = authentication.StageExecuteRequest{TenantCode: "acme"}
+    }
+    inst, err = client.Authentication.Flow.ExecuteStage(ctx, inst.FlowToken, inst.CurrentStage.BindingUUID, &req)
+    if err != nil { return err }
 }
-_ = resp // 令牌已自动写入 TokenStorage，后续请求自动附 Bearer
+_ = inst // Flow COMPLETED 时令牌已自动写入 TokenStorage，后续请求自动附 Bearer
 
 me, _ := client.Authentication.Me(ctx)
 
@@ -87,9 +94,10 @@ import (
     "github.com/uiam-net/uiam-sdk-go/platform"
 )
 
-// 用户自助：认证门面白名单 + 九个自助子客户端
+// 用户自助：认证门面白名单 + 自助子客户端
 user, _ := uiam.NewUserClient(uiam.Config{BaseURL: "https://uiam.example.com"})
-_, _ = user.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "neo", Password: "pw"})
+inst, _ := user.Authentication.Flow.Start(ctx, nil)
+_, _ = user.Authentication.Flow.ExecuteStage(ctx, inst.FlowToken, inst.CurrentStage.BindingUUID, &authentication.StageExecuteRequest{Identifier: "neo", Password: "pw"})
 sessions, _ := user.Sessions.List(ctx, 1, 20) // 自动附 Bearer
 me, _ := user.Authentication.Me(ctx)
 
@@ -114,8 +122,8 @@ _ = sessions
 _ = me
 ```
 
-令牌纪律：登录/刷新/选租户/MFA、扫码轮询、上下文切换等签发路径成功且 `access_token`
-非空时自动写入 `TokenStorage`（默认内存实现，可注入自有实现）；pending 门响应（无
+令牌纪律：Flow 完成（`COMPLETED`）、刷新、扫码轮询、上下文切换等签发路径成功且 `access_token`
+非空时自动写入 `TokenStorage`（默认内存实现，可注入自有实现）；未完成阶段响应（无
 `access_token`）不落存储。
 
 错误模型：非 2xx → `*rest.APIError`（problem+json 单一错误契约，`Code` 为 snake_case

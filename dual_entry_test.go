@@ -83,10 +83,10 @@ func TestDualEntrySurfaceShape(t *testing.T) {
 		t.Fatalf("UserClient 导出方法数 = %d，want 1（Tokens）", got)
 	}
 
-	// 用户认证门面：11 个方法（10 转发 + LogoutAll(ctx)），无 OIDC 子客户端。
+	// 用户认证门面：7 个方法（6 转发 + LogoutAll(ctx)），无 OIDC 子客户端。
 	ua := reflect.TypeOf(u.Authentication)
-	if got := ua.NumMethod(); got != 11 {
-		t.Fatalf("UserAuthenticationClient 方法数 = %d，want 11", got)
+	if got := ua.NumMethod(); got != 7 {
+		t.Fatalf("UserAuthenticationClient 方法数 = %d，want 7", got)
 	}
 	assertNameSet(t, "UserAuthenticationClient 字段", exportedFields(ua.Elem()),
 		[]string{"Discovery", "Register", "PasswordReset", "Captcha", "QrLogin",
@@ -154,8 +154,8 @@ func lastByPath(t *testing.T, recs *[]captured, path string) captured {
 func TestUserFlowLoginSessionsLogoutAll(t *testing.T) {
 	srv, recs := newStub(t, func(r *http.Request) (int, string) {
 		switch r.URL.Path {
-		case "/v1/login":
-			return 200, `{"access_token":"user-tok-1","refresh_token":"user-ref-1","token_type":"Bearer","expires_in":3600,"user":{"user_id":"u-1","username":"erin"}}`
+		case "/v1/authn/flow-instances/ft/stages/id":
+			return 200, `{"state":"COMPLETED","result":{"access_token":"user-tok-1","refresh_token":"user-ref-1","token_type":"Bearer","expires_in":3600,"user":{"user_id":"u-1","username":"erin"}}}`
 		case "/v1/user/sessions":
 			return 200, `{"data":[],"pagination":{"total":0,"size":20,"page":1,"pages":0}}`
 		case "/v1/logout/all":
@@ -174,14 +174,14 @@ func TestUserFlowLoginSessionsLogoutAll(t *testing.T) {
 	ctx := context.Background()
 
 	// 登录：匿名请求（不带 Bearer），令牌自动落入本实例存储。
-	login, err := u.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "erin", Password: "pw"})
+	login, err := u.Authentication.Flow.ExecuteStage(ctx, "ft", "id", &authentication.StageExecuteRequest{Identifier: "erin", Password: "pw"})
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
-	if login.AccessToken != "user-tok-1" {
-		t.Fatalf("login access_token = %q", login.AccessToken)
+	if login.Result.AccessToken != "user-tok-1" {
+		t.Fatalf("login access_token = %q", login.Result.AccessToken)
 	}
-	if rec := lastByPath(t, recs, "/v1/login"); rec.authz != "" {
+	if rec := lastByPath(t, recs, "/v1/authn/flow-instances/ft/stages/id"); rec.authz != "" {
 		t.Fatalf("登录请求不应带 Bearer，got %q", rec.authz)
 	}
 	if tok, _ := u.Tokens().Get(); tok != "user-tok-1" {
@@ -325,8 +325,8 @@ func TestTokenStorageIsolationAndInjection(t *testing.T) {
 
 	// 注入存储下登录同样写入该对象（共享管线）。
 	srv, _ := newStub(t, func(r *http.Request) (int, string) {
-		if r.URL.Path == "/v1/login" {
-			return 200, `{"access_token":"tok-via-injected","token_type":"Bearer","expires_in":60}`
+		if r.URL.Path == "/v1/authn/flow-instances/ft/stages/id" {
+			return 200, `{"state":"COMPLETED","result":{"access_token":"tok-via-injected","token_type":"Bearer","expires_in":60}}`
 		}
 		return 404, `{}`
 	})
@@ -334,7 +334,7 @@ func TestTokenStorageIsolationAndInjection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := u4.Authentication.Login(ctx, &authentication.LoginRequest{Identifier: "erin", Password: "pw"}); err != nil {
+	if _, err := u4.Authentication.Flow.ExecuteStage(ctx, "ft", "id", &authentication.StageExecuteRequest{Identifier: "erin", Password: "pw"}); err != nil {
 		t.Fatalf("login: %v", err)
 	}
 	if got, _ := shared.Get(); got != "tok-via-injected" {
@@ -342,5 +342,5 @@ func TestTokenStorageIsolationAndInjection(t *testing.T) {
 	}
 
 	// 自助面 DTO 引用可用性（迁移示例同款）：account 查询参数构造。
-	_ = account.ApplicationListQuery{PageNum: 1, PageSize: 20}
+	_ = account.ApplicationListQuery{Page: 1, Size: 20}
 }

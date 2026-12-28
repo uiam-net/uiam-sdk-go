@@ -7,8 +7,8 @@ import (
 )
 
 // UserAuthenticationClient 用户自助认证门面（UserClient.Authentication）：
-// 只暴露用户本人认证能力——核心认证方法按白名单转发（Login/VerifyMFA/
-// SelectTenant/AvailableTenants/LoginOptions/Refresh/Me/SwitchTenant/
+// 只暴露用户本人认证能力——核心认证方法按白名单转发（Flow/
+// AvailableTenants/Refresh/Me/SwitchTenant/
 // Logout/ConsumeBridgeToken），新增 LogoutAll(ctx) 委托 LogoutAll(ctx, "")
 // 缺省目标为本人；侧认证流程保留十个子客户端。
 //
@@ -49,30 +49,9 @@ func NewUserAuthenticationClient(c *rest.Client) *UserAuthenticationClient {
 	}
 }
 
-// Login POST /v1/login（密码登录；响应可能带 MFA / 租户选择 pending 门；
-// 签发令牌写入本实例 TokenStorage）。
-func (c *UserAuthenticationClient) Login(ctx context.Context, req *LoginRequest) (*LoginResponse, error) {
-	return c.auth.Login(ctx, req)
-}
-
-// VerifyMFA POST /v1/auth/mfa/verify（二段验证；成功换回完整令牌）。
-func (c *UserAuthenticationClient) VerifyMFA(ctx context.Context, req *MfaVerifyRequest) (*LoginResponse, error) {
-	return c.auth.VerifyMFA(ctx, req)
-}
-
-// SelectTenant POST /v1/login/select-tenant（登录期租户/空间选择）。
-func (c *UserAuthenticationClient) SelectTenant(ctx context.Context, req *SelectTenantRequest) (*LoginResponse, error) {
-	return c.auth.SelectTenant(ctx, req)
-}
-
 // AvailableTenants GET /v1/auth/available-tenants?identifier=（跨租户账号的候选租户）。
 func (c *UserAuthenticationClient) AvailableTenants(ctx context.Context, identifier string) (*AvailableTenantsResponse, error) {
 	return c.auth.AvailableTenants(ctx, identifier)
-}
-
-// LoginOptions GET /v1/auth/login-options（第一方门户登录方式协商）。
-func (c *UserAuthenticationClient) LoginOptions(ctx context.Context, clientId string) (*LoginOptionsResponse, error) {
-	return c.auth.LoginOptions(ctx, clientId)
 }
 
 // Refresh POST /v1/refresh。refreshToken 为空时取本实例 TokenStorage 存量。

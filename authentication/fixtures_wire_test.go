@@ -11,9 +11,7 @@ import (
 // 认证域 DTO 的 wire fixtures 钉形（事实源 uiam-server contract/wire/auth 等）。
 func TestFixtureLoginResp(t *testing.T) {
 	var resp LoginResponse
-	if err := json.Unmarshal(wiretest.Load(t, "../testdata/wire/auth/LoginResp.json"), &resp); err != nil {
-		t.Fatalf("unmarshal: %v", err)
-	}
+	wiretest.UnmarshalStrict(t, "../testdata/wire/auth/LoginResp.json", &resp)
 	if resp.AccessToken != "accessToken" || resp.RefreshToken != "refreshToken" || resp.ExpiresIn != 1 {
 		t.Errorf("token fields drifted: %+v", resp.AuthTokenResponse)
 	}
@@ -23,7 +21,7 @@ func TestFixtureLoginResp(t *testing.T) {
 	if !resp.RequiresMfa || resp.MfaToken != "mfaToken" {
 		t.Errorf("mfa pending drifted: %+v", resp)
 	}
-	if !resp.RequiresTenantSelection || resp.SelectionToken != "selectionToken" || len(resp.AvailableTenants) != 1 {
+	if !resp.RequiresTenantSelection || len(resp.AvailableTenants) != 1 {
 		t.Errorf("tenant pending drifted: %+v", resp)
 	}
 	if !resp.RequiresSpaceSelection || len(resp.AvailableSpaces) != 1 {
@@ -58,19 +56,6 @@ func TestFixtureAvailableTenantsResp(t *testing.T) {
 	}
 	if resp.Identifier != "identifier" || resp.Count != 1 || len(resp.Tenants) != 1 || resp.Tenants[0].Code != "code" {
 		t.Errorf("available tenants drifted: %+v", resp)
-	}
-}
-
-func TestFixtureLoginOptionsResp(t *testing.T) {
-	var resp LoginOptionsResponse
-	if err := json.Unmarshal(wiretest.Load(t, "../testdata/wire/auth/LoginOptionsResp.json"), &resp); err != nil {
-		t.Fatalf("unmarshal: %v", err)
-	}
-	if resp.AppName != "appName" || !resp.PasskeyEnabled || !resp.QrEnabled || !resp.SelfSignupEnabled {
-		t.Errorf("login options drifted: %+v", resp)
-	}
-	if len(resp.Connectors) != 1 || resp.Connectors[0].Type != "type" {
-		t.Errorf("connectors drifted: %+v", resp.Connectors)
 	}
 }
 

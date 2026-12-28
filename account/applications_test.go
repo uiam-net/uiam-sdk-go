@@ -90,8 +90,8 @@ func TestApplicationsClientFlow(t *testing.T) {
 	ctx := context.Background()
 	apps := NewAccountClient(c.Client).Applications
 
-	// 1) 列表：query 参数名按服务端绑定为 camelCase（groupId/pageNum/pageSize/limit）。
-	page, err := apps.List(ctx, ApplicationListQuery{GroupID: "g1", Keyword: "con", PageNum: 2, PageSize: 5})
+	// 1) 列表：query 参数名按服务端绑定（groupId/q/page/size/limit）。
+	page, err := apps.List(ctx, ApplicationListQuery{GroupID: "g1", Q: "con", Page: 2, Size: 5})
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestApplicationsClientFlow(t *testing.T) {
 	mu.Lock()
 	q := listQuery
 	mu.Unlock()
-	if q != "groupId=g1&keyword=con&pageNum=2&pageSize=5" {
+	if q != "groupId=g1&page=2&q=con&size=5" {
 		t.Fatalf("list query = %s", q)
 	}
 
@@ -115,7 +115,7 @@ func TestApplicationsClientFlow(t *testing.T) {
 	mu.Lock()
 	q = listQuery
 	mu.Unlock()
-	if q != "limit=3&pageNum=1&pageSize=20" {
+	if q != "limit=3&page=1&size=20" {
 		t.Fatalf("limit-mode query = %s", q)
 	}
 

@@ -112,12 +112,7 @@ type FlowTokenResultResponse struct {
 	User         *UserInfo `json:"user"`
 }
 
-// FlowClient 认证流程编排（服务端 /v1/authn/flow-instances）。
-//
-// 路由匿名可访问——flow_token 即会话凭证，无 JWT；最终 token 在
-// state=COMPLETED 的 result 中一次性下发，本命名空间**不隐式写入**
-// TokenStorage（与 Kotlin/TS 镜像一致），需要持久化时由使用方调用
-// client.Tokens().Set(instance.Result.AccessToken, ...)。
+// FlowClient persists credentials only when a stage completes the flow.
 type FlowClient struct {
 	c *rest.Client
 }
@@ -158,6 +153,9 @@ func (n *FlowClient) ExecuteStage(ctx context.Context, flowToken, bindingUUID st
 	var resp FlowInstanceResponse
 	if err := n.c.Do(ctx, http.MethodPost, path, nil, req, &resp, false); err != nil {
 		return nil, err
+	}
+	if resp.State == "COMPLETED" && resp.Result != nil && resp.Result.AccessToken != "" {
+		n.c.Tokens().Set(resp.Result.AccessToken, resp.Result.RefreshToken)
 	}
 	return &resp, nil
 }

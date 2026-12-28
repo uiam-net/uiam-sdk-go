@@ -22,8 +22,6 @@ type CreateApiKeyRequest struct {
 	RoleScope string `json:"role_scope,omitempty"`
 	// RoleID 是 roleScope=custom 时页面单选的角色 uuid（服务端要求 custom 下必且只选一个）。
 	RoleID string `json:"role_id,omitempty"`
-	// RoleIDs 是兼容旧版多选入参，仅 roleScope=custom 时有效。
-	RoleIDs []string `json:"role_ids,omitempty"`
 }
 
 // CreateApiKeyResponse 是 POST /v1/user/apikeys 的响应（fixtures CreateApiKeyResp.json）：

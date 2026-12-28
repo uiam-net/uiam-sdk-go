@@ -330,11 +330,9 @@ func TestFlowInstanceLifecycle(t *testing.T) {
 	if done.State != "COMPLETED" || done.Result == nil || done.Result.AccessToken != "accessToken" {
 		t.Fatalf("completed: %+v", done)
 	}
-	// 令牌一次性下发，SDK 不隐式落存储（与 Kotlin/TS 镜像一致）。
-	if access, _ := c.Tokens().Get(); access != "" {
-		t.Fatalf("flow namespace must not store tokens implicitly, got %q", access)
+	if access, _ := c.Tokens().Get(); access != "accessToken" {
+		t.Fatalf("completed flow token = %q", access)
 	}
-
 	resumed, err := n.Load(ctx, done.FlowToken)
 	if err != nil {
 		t.Fatalf("load: %v", err)

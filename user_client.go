@@ -31,7 +31,7 @@ func newRootClient(cfg Config) (*rest.Client, error) {
 // 子客户端。程序换机器令牌、管理员操作等场景用 AdminClient 或组合根 New。
 //
 // 用法：user.Sessions.List(...)、user.Profile.ChangePassword(...)、
-// user.Authentication.Login(...)。
+// user.Authentication.Flow.Start(...)。
 //
 // 请求管线以私有字段持有（能力发现靠类型，原始调用走组合根或 rest 包），
 // 令牌经 Tokens() 读写；默认令牌存储按实例隔离。
